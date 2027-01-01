@@ -324,3 +324,80 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_acts :: rs
 RULING unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_acts :: DISTINCT it is the contract's read_acts entry, kept under the contract's name and signature, though its body only calls read_strings :: reuse-receipt: 3d40210d79f84d21 :: search: rs-5d9385895a
 REUSE-OUTCOME 3d40210d79f84d21 :: rs-5d9385895a :: WROTE_NEW offers the string reader as the contract's function :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `gate_reader.read_guarded`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_opaque_act :: RELATED :: parts it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_acts :: UNRELATED :: does not guard the reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.run_call :: RELATED :: parts it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_failed_match :: UNRELATED :: does not guard the reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.judge_call :: UNRELATED :: does not guard the reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading :: UNRELATED :: does not guard the reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool :: UNRELATED :: does not guard the reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.__init__ :: UNRELATED :: does not guard the reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.call_guarded_rules :: RELATED :: the like guard for the rules, with another fallback
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.manifest.validate_manifest :: UNRELATED :: does not guard the reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.call_rules :: RELATED :: the like guard for the rules, with another fallback
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.gate_reading.GateReading.judge_file_call :: UNRELATED :: does not guard the reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.manifest.find_fallback_pool_fault :: UNRELATED :: does not guard the reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: rs-a61547a7a4 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main :: UNRELATED :: does not guard the reader
+RULING unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: DISTINCT it guards the deciding reader and turns each failure into one opaque act, which no other function does :: reuse-receipt: cf0bf5009d1ed1aa :: search: rs-a61547a7a4
+REUSE-OUTCOME cf0bf5009d1ed1aa :: rs-a61547a7a4 :: WROTE_NEW returns the acts or the opaque act naming the failure :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `gate_reader.read_strings`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: rs-ac0fc58461 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_judged_parts :: RELATED :: parts it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: rs-ac0fc58461 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_acts :: RELATED :: offers this under the contract's name
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: rs-ac0fc58461 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.split_outside_quotes :: UNRELATED :: does not read a line into acts with the string reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: rs-ac0fc58461 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_guarded :: RELATED :: runs it under the guard
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: rs-ac0fc58461 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_command_parts :: UNRELATED :: does not read a line into acts with the string reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: rs-ac0fc58461 :: unified-headless-wrapper-builder:uhw_kernel.credential_rules.split_command :: UNRELATED :: does not read a line into acts with the string reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: rs-ac0fc58461 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_texts :: UNRELATED :: does not read a line into acts with the string reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: rs-ac0fc58461 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_program_words :: UNRELATED :: does not read a line into acts with the string reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: rs-ac0fc58461 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_shape_acts :: UNRELATED :: does not read a line into acts with the string reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: rs-ac0fc58461 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.split_words :: RELATED :: parts it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: rs-ac0fc58461 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.Act :: UNRELATED :: does not read a line into acts with the string reader
+RULING unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: DISTINCT it builds one act for each judged part with the kernel's own string reading, which no other function does :: reuse-receipt: 9319ea8cbcb96304 :: search: rs-ac0fc58461
+REUSE-OUTCOME 9319ea8cbcb96304 :: rs-ac0fc58461 :: WROTE_NEW composes list_judged_parts, split_words and list_text_programs into acts :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `gate_reader.read_text_file`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: RELATED :: the same read with the other error contract and the default encoding
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.read_plain_text :: RELATED :: reads a regular file inside an open directory without following links
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.capacity.CgroupReader.__init__ :: UNRELATED :: does not read a file and raise on failure
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.capacity.CgroupReader :: UNRELATED :: does not read a file and raise on failure
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object :: UNRELATED :: does not read a file and raise on failure
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_kept_lines :: UNRELATED :: does not read a file and raise on failure
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_boot_id :: UNRELATED :: does not read a file and raise on failure
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: UNRELATED :: does not read a file and raise on failure
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager._load_key_value_pairs_from_file :: UNRELATED :: does not read a file and raise on failure
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.build_persona_bounds :: RELATED :: takes it as its reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.__init__ :: UNRELATED :: does not read a file and raise on failure
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.quick_smoke_test :: UNRELATED :: does not read a file and raise on failure
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_broadcast_acknowledger :: UNRELATED :: does not read a file and raise on failure
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.log.segment_reader.read_records_newest_first :: UNRELATED :: does not read a file and raise on failure
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: rs-2c44baa38b :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.print_configuration_to_stdout :: UNRELATED :: does not read a file and raise on failure
+RULING unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: DISTINCT it lets a read error raise so that the persona bounds can name the reason, where file_reading's reader of the same name returns None :: reuse-receipt: 651a12224391a890 :: search: rs-2c44baa38b
+REUSE-OUTCOME 651a12224391a890 :: rs-2c44baa38b :: WROTE_NEW returns the utf-8 text or raises OSError :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `gate_reader.read_type_word`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_type_word :: rs-42cb232cb7 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: UNRELATED :: does not word a type annotation
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_type_word :: rs-42cb232cb7 :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object :: UNRELATED :: does not word a type annotation
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_type_word :: rs-42cb232cb7 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager._load_key_value_pairs_from_file :: UNRELATED :: does not word a type annotation
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_type_word :: rs-42cb232cb7 :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: UNRELATED :: does not word a type annotation
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_type_word :: rs-42cb232cb7 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not word a type annotation
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_type_word :: rs-42cb232cb7 :: unified-headless-wrapper-builder:uhw_kernel.control_api.find_version_refusal :: UNRELATED :: does not word a type annotation
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_type_word :: rs-42cb232cb7 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_record_differences :: RELATED :: its caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_type_word :: rs-42cb232cb7 :: unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.parse_frame :: UNRELATED :: does not word a type annotation
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_type_word :: rs-42cb232cb7 :: unified-headless-wrapper-builder:uhw_kernel.registry.classify_refusal :: UNRELATED :: does not word a type annotation
+RULING unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_type_word :: DISTINCT it words a field annotation in the contract file's vocabulary, which no other function does :: reuse-receipt: 93b61e7cefb0ceab :: search: rs-42cb232cb7
+REUSE-OUTCOME 93b61e7cefb0ceab :: rs-42cb232cb7 :: WROTE_NEW returns the word from TYPE_WORDS or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
