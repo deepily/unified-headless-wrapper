@@ -11,7 +11,7 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 13 | | 13 |
 | Register items | 7 | 6 | 13 |
-| Rows of "Outstanding actions" | 109 | 19 | 128 |
+| Rows of "Outstanding actions" | 110 | 21 | 131 |
 | Planning sessions in the session log | 31 | | 31 |
 
 ## 1. The stages
@@ -61,7 +61,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
-## 4. Open rows, by what they hold up (19)
+## 4. Open rows, by what they hold up (21)
 
 ### Before the box is switched on (this closes the gap)
 
@@ -97,7 +97,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 |---|---|---|---|---|
 | [ ] | 60 | Carry what the review of the plain reader's plan left for the workflow to planning-is-prompting (PiP) and to lupin: every seat's posts to the commons were refused (permission denied on lupin's `io/commons`)… | Rick | none |
 | [ ] | 42 | Carry the review's five workflow notes to planning-is-prompting (PiP): say at step 0 who edits the plan when the author is a builder; the commons was not writable from the manager's seat; ask reviewers to… | Rick | none |
-| [ ] | 64 | The decision log of the third stage: 158 details as of 2027-01-01 (lines 149 to 158 logged by the thirty-second session; 143 to 148 by the thirty-first; 110 to 142 between) | planning keeps it; the builder's readings are carried in at each openi | none |
+| [ ] | 64 | The decision log of the third stage: 168 details as of 2027-01-01, midday (lines 149 to 168 logged by the thirty-second session; 143 to 148 by the thirty-first; 110 to 142 between) | planning keeps it; the builder's readings are carried in at each openi | none |
 | [ ] | 66 | What still waits on a ruling of Rick's, after the screening of 2026-12-16: three things, each on the trust gate's protected list; none is ripe | Rick, in a session | as each row says |
 
 ### Not yet placed
@@ -105,9 +105,11 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
 | [ ] | 114 | The snapshot before a discard, the trust gate's part: the plan of the rule's change, and two decisions for Rick | a trust-gate session, then Rick; after the kernel's root answers | none; the gap closes without it, and until it is built the six discards are refused as today |
-| [ ] | 125 | Three cases that still launch, for Rick: each a refusal of the box | Rick, on Mr. Radio's card or in a session; then a trust-gate session a | before the box is switched on for real work |
+| [ ] | 129 | The repair of two leading slashes in planning's references of the rules and of the plain reader, and the corpus's counts restated | a trust-gate session, once the builder's commit is pushed | before Rick's word at the stop (row 130), or named on it as not yet done |
+| [ ] | 130 | The stop of the build of the four refusals and the two slashes (`6bf03f0`, in review, not pushed) | Rick, on Mr. Radio's card; a trust-gate session for the filed run | before anything more of the box is built |
+| [ ] | 131 | One case seen and not built: a linked folder above the machine-wide hook file, in a box that writes neither `~/.gemini` nor `~/.gemini/config` | Mr. Radio's reviewer, then a trust-gate session | before the box is switched on for real work |
 
-## 5. Finished rows (109)
+## 5. Finished rows (110)
 
 | | Row | Task | Last dated |
 |---|---|---|---|
@@ -217,6 +219,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 121 | A writable folder above the worktree's parent defeats the hold on the rendered places | 2026-12-30 |
 | [x] | 122 | A link inside a held folder, left from a run before the hold, can still be written through (the builder's log, item 16): a persona that once made `.agents/hooks.json` a link to a file it can write keeps that… | 2026-12-30 |
 | [x] | 124 | One page for Rick, five clicks: four on the amendment drafted tonight and Mr | 2026-12-30 |
+| [x] | 125 | Three cases that still launch, for Rick: each a refusal of the box | 2027-01-01 |
 | [x] | 126 | On the development server, see that no writable folder of a boxed persona is a link or lies below one (the checkout lies under `/mnt/DATA01/include/`): where one is, every boxed launch there is refused with… | 2027-01-01 |
 | [x] | 127 | Name the reference's commit in `src/captures/tg_box_agreement.py` and file the run | 2027-01-01 |
 | [x] | 128 | The stop of the box's build of rows 120 to 124 (`a2d00ff`) | 2027-01-01 |

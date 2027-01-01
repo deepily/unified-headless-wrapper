@@ -45,6 +45,7 @@ import importlib.util
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -54,12 +55,12 @@ sys.dont_write_bytecode = True                # nothing is written into the buil
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-COMPARISONS_EXPECTED = 174                    # 56 fake cases and the test VM's own two, each with the three engine lines (105 at the file rule's stop: 33 fake cases; 87 at the hold's stop: 27 fake cases; 72 at the box's stop: 22)
-REFUSED_EXPECTED     = 140                    # 41 refusing cases with the three engine lines, and the empty line on the 17 others (75 at the file rule's stop: 20 and 15; 61 at the hold's stop: 16 and 13; 48 at the box's stop: 12 and 12)
+COMPARISONS_EXPECTED = 216                    # 70 fake cases and the test VM's own two, each with the three engine lines (174 on the morning of 2027-01-01: 56 fake cases; 105 at the file rule's stop: 33 fake cases; 87 at the hold's stop: 27 fake cases; 72 at the box's stop: 22)
+REFUSED_EXPECTED     = 178                    # 53 refusing cases with the three engine lines, and the empty line on the 19 others (140 on the morning of 2027-01-01: 41 and 17; 75 at the file rule's stop: 20 and 15; 61 at the hold's stop: 16 and 13; 48 at the box's stop: 12 and 12)
 REFERENCE_COMMIT     = "db75104"              # the commit that holds the box's reference: the amendment of 2027-01-01, Rick's card rulings, written after the build (`f5dea54` until then: the amendment of 2026-12-30, the rendered places held; `4372801` before that: the hold on the folder of branches)
                                               # (trust-gate row 113; `625b11d` and the amendment of 2026-12-17, "### 6. The reference, repaired", at the box's stop)
-REFERENCE_HEAD       = "### 7. The reference, with the cards' rulings"        # the amendment of 2027-01-01 (trust-gate row 124); "### 4. The reference, with the rendered places held" until then
-REFERENCE_END        = "\n### 8. "            # the heading after the reference's two blocks
+REFERENCE_HEAD       = "### 4. The reference, with the refusals of the morning"  # the amendment of 2027-01-01, midday (trust-gate row 125); "### 7. The reference, with the cards' rulings" that morning (row 124); "### 4. The reference, with the rendered places held" until then
+REFERENCE_END        = "\n### 5. "            # the heading after the reference's two blocks
 SPEC                 = os.path.join( ROOT, "src", "rnd", "v0.0.1", "trust-gate", "specs", "2026.12.16-the-boxs-writable-and-hidden-lists-spec.md" )
 PACKAGE              = os.path.join( "src", "uhw_trust_gate" )
 LOG_ASIDE            = ":(exclude)src/uhw_trust_gate/BUILD.md"          # the builder's log is in the package; a commit of the log alone is not the build's
@@ -68,6 +69,7 @@ ENGINE_LINES         = ( ( "agy", "-p", "hello" ),
                          ( "claude", "--print", "a b; rm -rf / && echo '$HOME'", "--" ),        # spaces, quotes and a `--` of the engine's own
                          () )                                                                  # empty: refused before the host is read
 SEEDS                = ( "word", "length", "text", "silent", "raises" )
+SECONDS_ALLOWED      = 5                      # for one comparison: a build that does not end is listed as `raised`, and the run goes on
 
 
 class FakeHost:
@@ -180,6 +182,22 @@ def list_fake_cases():
         ( "refused-worktree-below-link",   facts,                                                          linked( "/w" ) ),
         ( "refused-home-is-link",          facts,                                                          linked( "/home/x" ) ),
         ( "refused-link-before-compared",  dict( facts, shared_folders=( "/data/reviews", "/etc" ) ),      linked( "/data" ) ),
+        # Rick's cards of 2027-01-01, 11:08 and 11:24 (the amendment of midday): the main checkout or the home folder through a link, a linked work folder of `.git`,
+        # the machine-wide hook file where the box does not write its folder; and the repair of two leading slashes
+        ( "refused-main-checkout-is-link", facts,                                                          linked( "/main" ) ),
+        ( "refused-home-below-link",       dict( bare, engine_state="/data/reviews" ),                     linked( "/home" ) ),
+        ( "refused-writable-link-first",   facts,                                                          linked( "/main", "/data" ) ),
+        ( "refused-work-folder-is-link",   facts,                                                          linked( "/main/.git/logs" ) ),
+        ( "refused-work-folder-first",     facts,                                                          linked( "/main/.git/worktrees", "/main/.git/objects" ) ),
+        ( "refused-work-folder-broken",    facts,                                                          FakeHost( files=secrets, folders=less( "/main/.git/logs" ), links=[ "/main/.git/logs" ] ) ),
+        ( "refused-unheld-hook-is-link",   dict( bare, engine_state="/home/x/.claude" ),                   linked( hooks ) ),
+        ( "refused-unheld-hook-broken",    dict( bare, engine_state="/home/x/.claude" ),                   FakeHost( files=secrets[ :-1 ], folders=writable + git + others, links=[ hooks ] ) ),
+        ( "refused-unheld-hook-twice",     dict( bare, engine_state="/home/x/.claude" ),                   FakeHost( files=secrets, folders=writable + git + others, twice=[ hooks ] ) ),
+        ( "refused-unheld-link-and-twice", dict( bare, engine_state="/home/x/.claude" ),                   FakeHost( files=secrets, folders=writable + git + others, links=[ hooks ], twice=[ hooks ] ) ),
+        ( "two-slashes-in-every-fact",     { name: ( tuple( "/" + path for path in value ) if isinstance( value, tuple ) else "/" + value ) for name, value in facts.items() }, full ),
+        ( "two-slashes-protected-places",  dict( facts, worktree="//w/own", rendered_places=tuple( "/" + place for place in places ) ), held() ),
+        ( "refused-two-slashes-system",    dict( facts, home="//home/x", shared_folders=( "//etc", ) ),    full ),
+        ( "refused-two-slashes-home-link", dict( bare, engine_state="//data/reviews", home="//home/x", main_checkout="//main" ), linked( "/home/x" ) ),
     ]
 
 
@@ -245,11 +263,15 @@ def load_build( clone ):
 
 def get_outcome( module, engine_line, facts, host ):
     """Return what one `build_boxed_line` gives: ( "line", words ), ( "refused", text ), or ( "raised", kind, text )."""
+    def stop( number, frame ): raise TimeoutError( f"did not end in {SECONDS_ALLOWED} seconds" )      # a walk toward the root that never ends (two leading slashes, 2027-01-01)
+    before = signal.signal( signal.SIGALRM, stop ); signal.alarm( SECONDS_ALLOWED )
     try:
         return ( "line", tuple( module.build_boxed_line( list( engine_line ), module.BoxFacts( **facts ), host ) ) )
     except Exception as error:
         if type( error ).__name__ == "BoxRefused": return ( "refused", str( error ) )
         return ( "raised", type( error ).__name__, str( error ) )
+    finally:
+        signal.alarm( 0 ); signal.signal( signal.SIGALRM, before )
 
 
 def find_difference( reference, build ):

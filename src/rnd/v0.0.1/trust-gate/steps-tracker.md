@@ -10,9 +10,9 @@
 |---|---|---|---|
 | A. Switch the box on | 5 | 4 | 9 |
 | B. Set the reader to `acts` | 9 | 1 | 10 |
-| C. The relocation into lupin | 0 | 4 | 4 |
+| C. The relocation into lupin | 1 | 3 | 4 |
 | D. What is left of the trust gate after that | 1 | 6 | 7 |
-| **All four** | **15** | **15** | **30** |
+| **All four** | **16** | **14** | **30** |
 
 ## What can move before Monday evening
 
@@ -21,7 +21,7 @@ Planning's reading of who can act, typed in the script; it promises nothing.
 - **Planning, now:** A9
 - **Rick and the development server:** A2, D1
 - **Mr. Radio, from Monday 10:00:** B4
-- **The kernel's builder, paused on Rick's word:** A6, C1
+- **The kernel's builder, paused on Rick's word:** A6
 
 ## A. Switch the box on, which closes the gap
 
@@ -56,7 +56,7 @@ Planning's reading of who can act, typed in the script; it promises nothing.
 
 | | Step | What | Whose | By Monday evening | Waits on | How it is known |
 |---|---|---|---|---|---|---|
-| [ ] | C1 | The vetting stage's stop (the kernel's build phase 7): 3 of 6 sections merged on 2026-12-17 | the kernel's builder, Rick | the kernel's builder, paused on Rick's word | Rick's go for the paused build | open: kernel row 55 |
+| [x] | C1 | The vetting stage's stop (the kernel's build phase 7): 3 of 6 sections merged on 2026-12-17 | the kernel's builder, Rick | done | Rick's go for the paused build | struck: kernel row 384, kernel row 55 |
 | [ ] | C2 | The convention-kit port's stop (build phase 8): no plan written | the kernel's root and its builder | not before Monday evening | C1 | open: kernel row 329, kernel row 362 |
 | [ ] | C3 | The proof workload: one persona by voice for one working day (its decisions were ruled 2026-12-21, kernel row 352; the day itself is not run) | the kernel's root, Rick | not before Monday evening | C2 | no row: marked in the script when seen done |
 | [ ] | C4 | The relocation itself: both packages run from lupin, the kernel's eight gates green again | the kernel's builder | not before Monday evening | C3 | open: kernel row 89, kernel row 126, kernel row 127, kernel row 128, kernel row 130, kernel row 131, kernel row 184, kernel row 385, kernel row 398 |
