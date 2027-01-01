@@ -19,7 +19,7 @@ from uhw_kernel.events import SessionState
 from uhw_kernel.interrupt_exit import classify_protocol_interrupt
 from uhw_kernel.launch_outcome import STARTED
 from uhw_kernel.log.segment_reader import read_records_newest_first
-from uhw_kernel.manifest import build_role_tools, load_manifest, write_rendered_manifest
+from uhw_kernel.manifest import build_role_tools, build_template_path, load_manifest, write_rendered_manifest
 from uhw_kernel.reported_model import compare_with_request
 from uhw_kernel.shim import jetski_family_hook as shim
 
@@ -71,7 +71,7 @@ class TrialRunner:
             - KernelError `invalid_value` naming the manifest's path when none is given and the file is missing, before anything is made or launched
         """
         if model: return model
-        path = os.path.join( self.host.manifest_directory, f"{FORCED_ROLE}.yaml" )
+        path = build_template_path( self.host.manifest_directory, FORCED_ROLE )
         if not os.path.isfile( path ):
             raise KernelError( "invalid_value", f"A forced run that names no model takes the model of the manifest {path}, and that file does not exist.", field="model", path=path )
         return load_manifest( path ).model
