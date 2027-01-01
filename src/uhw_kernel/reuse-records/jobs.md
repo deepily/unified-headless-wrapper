@@ -145,3 +145,22 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.jobs.Scheduler.is_running :
 RULING unified-headless-wrapper-builder:uhw_kernel.jobs.Scheduler.is_running :: DISTINCT it answers whether one job's run is open, which the running set alone holds :: reuse-receipt: f2efc03d8306b037 :: search: rs-2177fadef1
 REUSE-OUTCOME f2efc03d8306b037 :: rs-2177fadef1 :: WROTE_NEW returns membership in the running set :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `jobs.run_action`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.jobs.run_action :: rs-aa23e7b904 :: unified-headless-wrapper-builder:uhw_kernel.jobs.Job :: UNRELATED :: does not run a job's action
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.jobs.run_action :: rs-aa23e7b904 :: unified-headless-wrapper-builder:uhw_kernel.jobs.Scheduler.force :: RELATED :: its callers
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.jobs.run_action :: rs-aa23e7b904 :: unified-headless-wrapper-builder:uhw_kernel.job_table.JobTable.tick :: UNRELATED :: does not run a job's action
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.jobs.run_action :: rs-aa23e7b904 :: unified-headless-wrapper-builder:uhw_kernel.jobs.Scheduler.tick :: UNRELATED :: does not run a job's action
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.jobs.run_action :: rs-aa23e7b904 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_on_loop :: UNRELATED :: does not run a job's action
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.jobs.run_action :: rs-aa23e7b904 :: unified-headless-wrapper-builder:uhw_kernel.job_table.JobTable.run_job :: RELATED :: its callers
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.jobs.run_action :: rs-aa23e7b904 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.run_call :: RELATED :: runs a function under a deadline, with no result shape
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.jobs.run_action :: rs-aa23e7b904 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.admit_spawn :: UNRELATED :: does not run a job's action
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.jobs.run_action :: rs-aa23e7b904 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not run a job's action
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.jobs.run_action :: rs-aa23e7b904 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: does not run a job's action
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.jobs.run_action :: rs-aa23e7b904 :: unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener :: UNRELATED :: does not run a job's action
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.jobs.run_action :: rs-aa23e7b904 :: unified-headless-wrapper-builder:uhw_kernel.lupin_sender.send_request :: UNRELATED :: does not run a job's action
+RULING unified-headless-wrapper-builder:uhw_kernel.jobs.run_action :: DISTINCT it runs one action and turns its result or exception into detail and ok, which both run paths share :: reuse-receipt: d46f8a9db3d7d4df :: search: rs-aa23e7b904
+REUSE-OUTCOME d46f8a9db3d7d4df :: rs-aa23e7b904 :: WROTE_NEW returns the dictionary and the ok flag :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
