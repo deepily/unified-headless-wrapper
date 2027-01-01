@@ -7,6 +7,7 @@ import asyncio
 
 import pytest
 
+from uhw_kernel.kernel_service import settle_rows_in_passage
 from uhw_kernel.lifecycle import settle_row_in_passage
 from uhw_kernel.registry import Registry
 from uhw_kernel.session import SessionState
@@ -95,6 +96,15 @@ def test_a_kernel_killed_after_a_turns_end_settles_the_dismissing_row_closed( tm
             assert found.state == "dismissing", found.state
             assert settle_row_in_passage( found.state, found.conversation_id, 1.0, None )[ 0 ][ "state" ] == "closed"
     run( go() )
+
+
+def test_a_start_closes_a_trial_row_it_finds_dismissing( tmp_path ):
+    """Verify a trial row's settling, which carries no `dismiss`, still closes it."""
+    registry = Registry( tmp_path / "registry.json" )
+    trial    = registry.add_trial_row( "agy", "fable-5.2-high", "/w/run/workspace" )
+    registry.update_row( trial.persona_id, { "state": "dismissing", "dismiss": { "status": "requested" } } )
+    settle_rows_in_passage( registry, {}, 1.0 )
+    assert trial.state == "closed" and trial.closed_at == 1.0, ( trial.state, trial.closed_reason )
 
 
 def test_a_respin_asked_for_after_a_turns_end_finds_the_persona_dismissing_and_a_message_ends_refused( tmp_path ):
