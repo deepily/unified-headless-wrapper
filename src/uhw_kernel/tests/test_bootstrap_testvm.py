@@ -8,16 +8,18 @@ Bootstrap-6 runs on the test account's settings, so its card reaches the signed-
 """
 import json
 import time
+from datetime import datetime
 from pathlib import Path
 
 import pytest
+from uhw_trust_gate import box_line
 
 from uhw_kernel import rendered_places
 from uhw_kernel.control_api import API_VERSION
 from uhw_kernel.settings_digest import compute_text_digest
 from uhw_kernel.tests import bootstrap_support as support
 from uhw_kernel.tests import pip_stand_in
-from uhw_kernel.tests.lupin_clone import clone_lupin_checkout, require_checkout_unchanged
+from uhw_kernel.tests.lupin_clone import TREES_NAME, clone_lupin_checkout, require_checkout_unchanged
 from uhw_kernel.tests.signed_in_client import SignedInClient, read_notification, run_test_account_kernel
 from uhw_kernel.tests.test_kernel_testvm import TURN_SECONDS, read_envelopes, run_command, run_kernel_on_clone, stop_persona
 from uhw_kernel.tests.test_setup_step import FakeAdmission, Kit, build_kit, read_setup, spawn
@@ -113,6 +115,7 @@ def test_bootstrap_1_a_spawn_into_a_project_renders_the_pinned_skills_and_mandat
     Ensures:
         - the skills folder holds each skill of the four groups and no other, each `SKILL.md` beside the pinned workflow byte for byte
         - `.lupin/mandates.md` exists; the tree is clean, detached and locked for the persona
+        - the tree is `<worktree root>/<repository>/<persona id>`, and the main checkout's status and `HEAD` are unchanged
         - the row and `session.spawned` carry the commit and the digest of the mandates
         - a failing setup command is recorded and the spawn goes on
 
@@ -120,6 +123,7 @@ def test_bootstrap_1_a_spawn_into_a_project_renders_the_pinned_skills_and_mandat
     writes after the checks.
     """
     running = start_kernel( support.build_project_text( setup=[ "false" ] ) )
+    before  = support.read_main_state( running.clone )
     code, row = spawn_persona( tmp_path )
     assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
     stop_persona( row[ "persona_id" ] )
@@ -132,6 +136,8 @@ def test_bootstrap_1_a_spawn_into_a_project_renders_the_pinned_skills_and_mandat
         assert ( skills / name / "WORKFLOW.md" ).read_bytes() == ( running.checkout / "workflow" / workflow ).read_bytes(), name
     mandates = ( tree / ".lupin" / "mandates.md" ).read_text( encoding="utf-8" )
     assert support.read_tree_state( tree ) == ( "", True )
+    assert tree == ( tmp_path / TREES_NAME / running.clone.name / row[ "persona_id" ] ).resolve()
+    assert support.read_main_state( running.clone ) == before
     assert support.read_worktree_lock( running.clone, tree ) == f"lupin-persona:{row[ 'persona_id' ]}"
     expected = ( running.commit, compute_text_digest( mandates ) )
     assert ( row[ "planning_is_prompting_commit" ], row[ "mandates_sha256" ] ) == expected
@@ -240,6 +246,21 @@ def wait_for_turn_after( log_directory, index ):
         time.sleep( 1 )
 
 
+def wait_for_carried_turn( log_directory ):
+    """
+    Wait for the turn that carries the memento to end.
+
+    Ensures:
+        - returns the envelopes once a turn has ended after `memento.rehydrated`, which is written before that turn
+          reaches the engine
+
+    Raises:
+        - AssertionError when the record or the turn's end does not come
+    """
+    envelopes = wait_for_record( log_directory, "memento.rehydrated" )
+    return wait_for_turn_after( log_directory, support.find_kind_indexes( envelopes, "memento.rehydrated" )[ -1 ] )
+
+
 def require_record_carried( running, row, envelopes ):
     """
     Require that the memento the handshake found reached the mirror and the new conversation.
@@ -288,7 +309,7 @@ def test_bootstrap_5_a_respin_mid_task_asks_for_a_memento_and_the_new_conversati
         asked = time.time()
         respun, _, err = run_command( "persona", "respin", persona_id )
         assert respun == 0, err
-        envelopes = wait_for_record( log, "memento.rehydrated" )
+        envelopes = wait_for_carried_turn( log )
         requested = support.find_kind_indexes( envelopes, "respin.requested" )
         assert envelopes[ requested[ 0 ] ][ "data" ][ "trigger" ] == "operator"
         assert support.count_result_frames( envelopes[ before:requested[ 0 ] ] ) >= 1, "the turn under way did not end first"
@@ -348,21 +369,21 @@ def test_pressure_5_the_respin_line_crossed_in_a_turn_hands_the_persona_on_to_a_
     which the record does not hold; a crossing by a long turn's middle step.
     """
     running = start_kernel( support.build_project_text( groups=[ "session" ] ) )
-    asked   = time.time()
     code, row = spawn_persona( tmp_path, blocks={ "pressure": { "action": "respin", "respin_ratio": 0.01, "compaction_action": "none" } } )
     assert code == 0 and row[ "spawn" ] == { "status": "spawned" }, row
     persona_id, log = row[ "persona_id" ], row[ "log_dir" ]
     try:
-        envelopes = wait_for_record( log, "memento.rehydrated" )
-        envelopes = wait_for_turn_after( log, support.find_kind_indexes( envelopes, "memento.rehydrated" )[ -1 ] )
+        envelopes = wait_for_carried_turn( log )
         crossed   = [ index for index in support.find_kind_indexes( envelopes, "watch.pressure" ) if envelopes[ index ][ "data" ][ "line" ] == "respin" ]
-        assert envelopes[ crossed[ 0 ] ][ "data" ][ "action" ] == "respin"
+        actions   = [ envelopes[ index ][ "data" ][ "action" ] for index in crossed ]
+        assert actions[ 0 ] == "respin" and len( actions ) > 1 and set( actions[ 1: ] ) == { "advise" }, actions
         requested = support.find_kind_indexes( envelopes, "respin.requested" )
         assert { envelopes[ index ][ "data" ][ "trigger" ] for index in requested } == { "pressure" }
         assert len( { envelopes[ index ][ "data" ][ "request_id" ] for index in requested } ) == 1
         assert support.count_result_frames( envelopes[ crossed[ 0 ]:requested[ 0 ] ] ) >= 1, "the crossing turn did not end first"
         assert support.find_kind_indexes( envelopes, "turn.cut" ) == [] and support.find_kind_indexes( envelopes, "session.interrupt" ) == []
         found = support.find_kind_indexes( envelopes, "respin.rehydrated" )[ -1 ]
+        asked = datetime.fromisoformat( envelopes[ requested[ 0 ] ][ "timestamp" ] ).timestamp()
         assert Path( envelopes[ found ][ "data" ][ "record_path" ] ).stat().st_mtime > asked
         require_record_carried( running, row, envelopes )
     finally:
@@ -400,7 +421,7 @@ def test_contract_4_the_upgrade_respin_of_a_refused_persona_gets_its_memento( st
         assert envelopes[ requested[ 0 ] ][ "data" ][ "trigger" ] == "upgrade"
         assert support.find_kind_indexes( envelopes, "respin.without_memento" ) == [], "the memento turn got no record"
         assert support.find_kind_indexes( envelopes, "respin.rehydrated" )
-        require_record_carried( running, row, wait_for_record( log, "memento.rehydrated" ) )
+        require_record_carried( running, row, wait_for_carried_turn( log ) )
         code, out, _ = run_command( "persona", "list", "--json" )
         assert [ listed[ "client_api" ] for listed in json.loads( out )[ "rows" ] if listed[ "persona_id" ] == persona_id ] == [ API_VERSION ]
     finally:
@@ -418,7 +439,6 @@ def test_the_setup_commands_run_in_the_real_box_which_holds_the_main_checkout_an
     Would miss: whether lupin's own link script works inside the box; the order against a real tree cut by git;
     a box on an engine.
     """
-    box_line = pytest.importorskip( "uhw_trust_gate.box_line" )
     assert box_line.Host().find_program( "bwrap" ), "bubblewrap is not installed on this host"
     commands = [ "echo ran > ran.txt", "echo x > ../../../main/escaped", "echo x > .agents/escaped" ]
     kit = build_kit( home_folder, commands=commands )

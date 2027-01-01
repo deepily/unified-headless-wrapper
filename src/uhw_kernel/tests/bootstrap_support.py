@@ -109,6 +109,11 @@ def read_tree_state( tree ):
     return status, pip_stand_in.run_git( tree, "rev-parse", "--abbrev-ref", "HEAD" ) == "HEAD"
 
 
+def read_main_state( main ):
+    """Ensures: returns ( the main checkout's `git status --porcelain`, its `HEAD` commit )."""
+    return pip_stand_in.run_git( main, "status", "--porcelain" ), pip_stand_in.run_git( main, "rev-parse", "HEAD" )
+
+
 def read_worktree_lock( main, tree ):
     """Ensures: returns the reason the main checkout holds the tree locked with, or None."""
     path = None
