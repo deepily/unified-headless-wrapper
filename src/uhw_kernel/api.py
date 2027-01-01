@@ -121,7 +121,8 @@ class KernelServices:
     - Callable write_persona_record(persona_id, kind, data) appends to one persona log.
     - Callable resolve_requests(body: SpawnBody) -> [dict] returns validated child row fields and raises KernelError on refusal.
     - Async callable provision(row, request) handles post-reply worktree, voice, vetting, and engine start.
-    - Async callables begin_dismissal(row) and begin_respin(row, trigger, wait_for_turn_end=False) run after the reply.
+    - Async callables begin_dismissal(row) and begin_respin(row, trigger, wait_for_turn_end=False) run after the reply; `--now` adds `now=True`.
+    - Callable end_respin_wait(persona_id) -> bool ends a re-spin's wait for a memento, True when one waited; None ends none.
     - Callable has_room_to_wake(row) -> bool checks whether the host has room to wake one persona (was `can_fit_wake`).
     - Async callable deliver(row, message) -> queued_position delivers a message or wakes the persona.
     - Callable describe_status() -> dict returns kernel figures with keys kernel, start, host, sockets, jobs and engine_account.
@@ -173,6 +174,7 @@ class KernelServices:
     hold_maximum_seconds   : int | None = None
     gate_reading           : object = None
     is_vetting             : object = None
+    end_respin_wait        : object = None
     advise_undelivered     : object = None
     list_engines           : object = None
     force_vetting          : object = None
@@ -687,11 +689,13 @@ def build_application( services ):
         Requires:
             - The caller is an operator.
             - `body.trigger` is a member of `RESPIN_TRIGGERS`.
-            - The persona exists and is neither closed nor in `BLOCKED_FOR_RESPIN`.
+            - The persona exists and is neither closed nor in `BLOCKED_FOR_RESPIN`, unless `body.now` ends its wait for a memento.
 
         Ensures:
             - An idle persona, or any persona when `body.now` is true, is set to `"respinning"` under the registry lock and
               `services.begin_respin` runs after the reply; a running turn is cut by it (`lupin persona respin --now`).
+            - `body.model` is handed to `begin_respin`; the route writes nothing of it.
+            - An `engine` is refused by name, as is a `model` that is no name, and a `model` sent to end a wait under way.
             - A busy persona with `body.now` false is left as it is: `services.begin_respin` runs with `wait_for_turn_end=True` and re-spins it when its turn ends, with no limit on the wait.
             - Returns the described persona row; a waiting re-spin adds `waiting: true`.
 
@@ -699,15 +703,23 @@ def build_application( services ):
             - KernelError when the persona is closed or in `BLOCKED_FOR_RESPIN`.
         """
         require_operator( request.state.caller )
+        if body.engine is not None: fail_invalid( "engine", body.engine, "A re-spin keeps the persona's engine; `engine` is not taken." )
+        if body.model is not None and ( not body.model.strip() or not body.model.isprintable() or body.model.startswith( "-" ) ):
+            fail_invalid( "model", body.model, "A model is a name: not blank, on one line, and not opening with a dash." )
         if body.trigger not in RESPIN_TRIGGERS: fail_invalid( "trigger", body.trigger, f"A trigger is one of {', '.join( RESPIN_TRIGGERS )}." )
         async with services.registry.lock:
             row = find_row( services, persona_id )
             if row.state == "closed": raise KernelError( "persona_closed", f"Persona {persona_id} is closed.", closed_at=row.closed_at )
+            if row.state == "respinning" and body.now and body.model is not None:       # not ruled: a re-spin under way takes no new model
+                raise KernelError( "state_conflict", "A re-spin is already under way and keeps its model; send the model with a re-spin after it." )
+            if row.state == "respinning" and body.now and services.end_respin_wait is not None and services.end_respin_wait( persona_id ):
+                return describe_row_of( services, row )          # the re-spin already running goes on without its wait
             if row.state in BLOCKED_FOR_RESPIN:
                 raise KernelError( "respawn_blocked", f"Persona {persona_id} is {row.state} and cannot be re-spun now.", state=row.state )
             waiting = row.state == "busy" and not body.now
             if not waiting: services.registry.update_row( persona_id, { "state": "respinning" } )
-        start_after_reply( services, services.begin_respin( row, body.trigger, wait_for_turn_end=waiting ) )
+        start_after_reply( services, services.begin_respin( row, body.trigger, wait_for_turn_end=waiting, **( { "now": True } if body.now else {} ),
+                                                           **( { "model": body.model } if body.model is not None else {} ) ) )
         described = describe_row_of( services, row )
         return { **described, "waiting": True } if waiting else described
 
@@ -786,6 +798,7 @@ def build_application( services ):
         Ensures:
             - The message is delivered through `services.deliver`.
             - Returns a dictionary with `message_id`, `disposition`, and `queued_position`.
+            - `disposition` is `held_crash_looping`, `deferred_quota`, `deferred_login`, `deferred_launch`, `running`, `queued`, `waking` or `deferred_capacity`.
 
         Raises:
             - An error via `require_operator` when the caller is not an operator.
@@ -796,7 +809,8 @@ def build_application( services ):
         require_operator( caller )
         row = find_row( services, persona_id )
         if body.channel not in CHANNELS: fail_invalid( "channel", body.channel, f"A channel is {' or '.join( CHANNELS )}." )
-        disposition = decide_send_disposition( row, body.text, services.has_room_to_wake( row ) )
+        held        = services.sessions.get( persona_id )                              # what is kept on the session; no launch is built here (detail 396)
+        disposition = decide_send_disposition( row, body.text, services.has_room_to_wake( row ), held is not None and held.is_launch_deferred() )
         message_id = uuid.uuid4().hex
         message = InboundMessage( persona_id, message_id, "voice", CHANNEL_OF_MESSAGE[ body.channel ], body.text, body.urgent and row.state == "busy",
                                   services.clock.time(), raw={ "actor": build_actor( caller ), "disposition": disposition } )

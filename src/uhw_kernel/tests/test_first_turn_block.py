@@ -1,17 +1,23 @@
 """
-The first turn of a fresh conversation (AM3 to AM6), without the memento resolver.
+The first turn of a fresh conversation (AM3 to AM6); the resolver has its own tests.
 """
 import asyncio
+import dataclasses
 import datetime
 import os
+import re
+import signal
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
 
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.inbox import render_envelope
-from uhw_kernel.lifecycle import MementoRecord, build_first_turn_block, describe_age
-from uhw_kernel.session import Session
+from uhw_kernel.kernel_service import apply_start_plan
+from uhw_kernel.lifecycle import build_first_turn_block, describe_age
+from uhw_kernel.memento_files import MementoRecord
+from uhw_kernel.session import Session, SessionState
 from uhw_kernel.skill_files import expand_skill
 from uhw_kernel.tests.test_inbox import make_dm, make_voice
 from uhw_kernel.tests.test_persona_host import Kit, build_message, read_persona_records, run
@@ -196,7 +202,7 @@ def test_a_respin_writes_the_block_with_the_carried_message_behind_it( tmp_path 
             await kit.finish()
             session = kit.host.sessions[ persona_id ]
             session.collaborators.inbox.requeue( [ make_voice( text="carried words" ) ] )
-            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", carry_queue=True )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", carry_queue=True, now=True )
             await kit.finish()
             written = read_written( kit, persona_id )
             await kit.stop_all()
@@ -323,7 +329,7 @@ def test_a_wake_writes_the_message_and_no_second_block( tmp_path ):
 
 
 def test_a_respin_that_waited_for_its_turn_writes_the_block_before_what_was_queued( tmp_path ):
-    """Ensures: one envelope for the new engine, the block first."""
+    """Ensures: no ask takes the queue; one envelope for the new engine, the block first."""
     kit = Kit( tmp_path, first_turn=True )
 
     async def go():
@@ -334,13 +340,14 @@ def test_a_respin_that_waited_for_its_turn_writes_the_block_before_what_was_queu
             await wait_until( lambda: kit.host.sessions[ persona_id ].state.value == "busy" )
             await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "second", 2 ) )
             await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator" } )
-            await wait_until( lambda: len( read_written( kit, persona_id ) ) == 3, seconds=20 )
+            await wait_until( lambda: len( read_written( kit, persona_id ) ) == 5, seconds=20 )      # spawn, the turn, two asks, the new engine
             await kit.finish()
             written = read_written( kit, persona_id )
             await kit.stop_all()
             return written
     written = run( go() )
-    assert written[ 2 ].index( " first turn]" ) < written[ 2 ].index( "second" )
+    assert all( " respin]" in ask and "second" not in ask for ask in written[ 2:4 ] )
+    assert written[ 4 ].index( " first turn]" ) < written[ 4 ].index( "second" )
 
 
 def test_a_held_launch_keeps_the_message_and_the_next_respin_writes_it_behind_the_block( tmp_path ):
@@ -352,7 +359,7 @@ def test_a_held_launch_keeps_the_message_and_the_next_respin_writes_it_behind_th
         async with kit.client() as client:
             persona_id = await spawn_and_finish( kit, client )
             kit.engine_environment[ "SCRIPT_MODE" ] = "refuse"
-            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", now=True )     # the launch is under test, not the ask
             await kit.finish()
             await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "held words", 1 ) )
             held = len( read_written( kit, persona_id ) )
@@ -385,3 +392,207 @@ def test_an_urgent_message_cuts_a_later_turn_as_before( tmp_path ):
             return written
     written = run( go() )
     assert "interrupted by the urgent message below" in written[ 2 ] and " first turn]" not in written[ 2 ]
+
+
+@pytest.mark.parametrize( "mode, cause", [ ( "refuse", "refused" ), ( "silent", "silent" ) ] )
+def test_a_conversation_started_late_after_a_hold_opens_with_its_block_once( tmp_path, mode, cause ):
+    """Ensures: one envelope, the block ahead of the held message, and no block in the next."""
+    kit = Kit( tmp_path, first_turn=True )
+    patient = kit.host.session_settings
+
+    async def go():
+        """Ensures: a re-spin whose launch is held, a message, the hold lifted, a message."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            kit.engine_environment[ "SCRIPT_MODE" ] = mode
+            if mode == "silent": kit.host.session_settings = dataclasses.replace( patient, launch_opening_seconds=1 )
+            await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", now=True )
+            await kit.finish()
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "held", 1 ) )
+            before  = len( read_written( kit, persona_id ) )
+            session = kit.host.sessions[ persona_id ]
+            assert session.launch_blocked == { cause }
+            del kit.engine_environment[ "SCRIPT_MODE" ]
+            session.settings = patient
+            await session.allow_launch( cause )
+            await kit.finish()
+            await wait_until( lambda: not session.collaborators.inbox.queue and not session.in_flight )
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "later", 2 ) )
+            await kit.finish()
+            await wait_until( lambda: not session.collaborators.inbox.queue and not session.in_flight )
+            written = read_written( kit, persona_id )[ before: ]
+            await kit.stop_all()
+            return written
+    written = run( go() )
+    assert len( written ) == 2 and 0 <= written[ 0 ].find( "first turn]" ) < written[ 0 ].find( "held" )
+    assert "first turn]" not in written[ 1 ]
+
+
+def count_blocks( texts ):
+    """Ensures: how many first-turn blocks the written texts hold."""
+    return sum( text.count( " first turn]" ) for text in texts )
+
+
+async def defer_turns( session ):
+    """Ensures: no turn is admitted, as under an exhausted allowance."""
+    return False
+
+
+def test_a_block_held_back_at_a_restart_is_queued_again_with_its_seed( tmp_path, monkeypatch ):
+    """Ensures: written once after the restart, seeded, and not again at the next."""
+    first = Kit( tmp_path, first_turn=True )
+    seed  = Path( first.host.find_repository_mirror_path( first.host.state.root ) ) / "sam-b2c3d4e5.md"
+    seed.parent.mkdir( parents=True, exist_ok=True )
+    seed.write_text( "<!-- memento-record: persona=sam persona_id=b2c3d4e5 written_at=2026-12-30T21:40:12-05:00 slot=root -->\nSEEDED\n" )
+
+    async def start_again( persona_id ):
+        """Ensures: a second kernel that has queued what is held back and let it be written."""
+        kit = Kit( tmp_path, first_turn=True )
+        kit.registry.load()
+        apply_start_plan( kit.registry, kit.store )
+        kit.host.queue_held_first_turns()
+        await asyncio.gather( *kit.host.tasks )
+        await kit.finish()
+        written = read_written( kit, persona_id )
+        await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1, 1 )
+        return written
+
+    async def go():
+        """Ensures: a spawn whose turn is deferred, and two restarts."""
+        with monkeypatch.context() as patch:
+            patch.setattr( Session, "admit_turn", defer_turns )
+            async with first.client() as client:
+                persona_id = await first.spawn( client, overrides={ "seed_memento": str( seed ) } )
+                await first.finish()
+            assert read_written( first, persona_id ) == []
+            await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1, 1 )
+        return await start_again( persona_id ), await start_again( persona_id )
+    once, twice = run( go() )
+    assert count_blocks( once ) == 1 and "SEEDED" in once[ 0 ] and count_blocks( twice ) == 1
+
+
+def test_a_respin_over_a_held_back_block_writes_one_block( tmp_path, monkeypatch ):
+    """Ensures: the old conversation's queued block is not carried into the new one."""
+    kit = Kit( tmp_path, first_turn=True )
+
+    async def go():
+        """Ensures: a deferred spawn, then a re-spin that carries the queue."""
+        with monkeypatch.context() as patch:
+            patch.setattr( Session, "admit_turn", defer_turns )
+            async with kit.client() as client:
+                persona_id = await kit.spawn( client )
+                await kit.finish()
+        await kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", carry_queue=True, now=True )
+        await kit.finish()
+        written = read_written( kit, persona_id )
+        await kit.stop_all()
+        return written
+    assert count_blocks( run( go() ) ) == 1
+
+
+def test_a_block_still_in_the_queue_is_not_queued_a_second_time( tmp_path, monkeypatch ):
+    """Ensures: two deferred attempts and an admitted one write one block."""
+    kit = Kit( tmp_path, first_turn=True )
+
+    async def go():
+        """Ensures: a deferred spawn, a deferred message, an admitted message."""
+        with monkeypatch.context() as patch:
+            patch.setattr( Session, "admit_turn", defer_turns )
+            async with kit.client() as client:
+                persona_id = await kit.spawn( client )
+                await kit.finish()
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "first", 1 ) )
+        await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "second", 2 ) )
+        await kit.finish()
+        written = read_written( kit, persona_id )
+        await kit.stop_all()
+        return written
+    written = run( go() )
+    assert count_blocks( written ) == 1 and "first" in written[ 0 ] and "second" in written[ 0 ]
+
+
+async def cut_turn( kit, persona_id, how, number, look_after=0.0 ):
+    """Ensures: the cut is written, and looked for only after `look_after` seconds."""
+    session = kit.host.sessions[ persona_id ]
+    await wait_until( lambda: session.state == SessionState.busy and session.process is not None )
+    turn, process = session.turn_id, session.process
+    if how == "urgent":
+        await kit.host.deliver( kit.registry.get_row( persona_id ), dataclasses.replace( build_message( persona_id, f"stop {number}", number ), urgent=True ) )
+    else:
+        os.killpg( process.pid, signal.SIGKILL )
+        await wait_until( lambda: session.state == SessionState.idle and session.process is None )
+        await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, f"after {number}", number ) )
+    await asyncio.sleep( look_after )
+    await wait_until( lambda: session.turn_id > turn )
+
+
+def list_blocks( texts ):
+    """Ensures: the first-turn blocks of the written texts, each from its header to its brief."""
+    return [ match.group( 0 ) for text in texts for match in re.finditer( r"first turn\]\n.*?sleep:3", text, re.S ) ]
+
+
+@pytest.mark.parametrize( "cuts, look_after", [ ( ( "urgent", "urgent" ), 0.0 ), ( ( "crash", "crash" ), 0.0 ), ( ( "crash", "urgent" ), 0.0 ), ( ( "urgent", "crash" ), 0.0 ),
+                                               ( ( "urgent", "urgent" ), 1.0 ), ( ( "crash", "crash" ), 1.0 ) ] )      # late: the last turn has ended before it is looked for
+def test_a_cut_first_turn_is_repeated_once_and_not_a_second_time( tmp_path, cuts, look_after ):
+    """Ensures: the block as first written, once more after the first cut and no more."""
+    kit = Kit( tmp_path, first_turn=True )
+
+    async def go():
+        """Ensures: a spawn whose first turn is held open, cut twice."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client, overrides={ "brief": "sleep:3" } )
+            for number, how in enumerate( cuts, 1 ): await cut_turn( kit, persona_id, how, number, look_after )
+            written = read_written( kit, persona_id )
+            await kit.stop_all()
+            return written
+    blocks = list_blocks( run( go() ) )
+    assert len( blocks ) == 2 and blocks[ 0 ] == blocks[ 1 ]
+
+
+@pytest.mark.parametrize( "how", [ "urgent", "crash" ] )
+def test_a_turn_cut_after_the_first_turn_ended_repeats_nothing( tmp_path, how ):
+    """Ensures: one block, although a later turn is cut."""
+    kit = Kit( tmp_path, first_turn=True )
+
+    async def go():
+        """Ensures: a first turn that ends, then a held turn that is cut."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            await kit.host.deliver( kit.registry.get_row( persona_id ), build_message( persona_id, "sleep:3", 1 ) )
+            await cut_turn( kit, persona_id, how, 2 )
+            written = read_written( kit, persona_id )
+            await kit.stop_all()
+            return written
+    assert count_blocks( run( go() ) ) == 1
+
+
+def test_a_restart_between_the_cut_and_the_repeat_still_repeats_once( tmp_path ):
+    """Ensures: the next kernel writes the block once, and the one after writes none."""
+    first = Kit( tmp_path, first_turn=True )
+
+    async def start_again( persona_id ):
+        """Ensures: a second kernel that has queued what is held back and let it be written."""
+        kit = Kit( tmp_path, first_turn=True )
+        kit.registry.load()
+        apply_start_plan( kit.registry, kit.store )
+        kit.host.queue_held_first_turns()
+        await asyncio.gather( *kit.host.tasks )
+        await kit.finish()
+        written = read_written( kit, persona_id )
+        await kit.host.stop_for_kernel( kit.registry.get_row( persona_id ), 1, 1 )
+        return written
+
+    async def go():
+        """Ensures: a crash in the first turn, then two restarts with no message."""
+        async with first.client() as client:
+            persona_id = await first.spawn( client, overrides={ "brief": "sleep:3" } )
+            session = first.host.sessions[ persona_id ]
+            await wait_until( lambda: session.state == SessionState.busy )
+            os.killpg( session.process.pid, signal.SIGKILL )
+            await wait_until( lambda: session.state == SessionState.idle and session.process is None )
+        await first.host.stop_for_kernel( first.registry.get_row( persona_id ), 1, 1 )
+        return await start_again( persona_id ), await start_again( persona_id )
+    once, twice = run( go() )
+    assert len( list_blocks( once ) ) == 2 and len( list_blocks( twice ) ) == 2

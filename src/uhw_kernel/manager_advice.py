@@ -22,6 +22,7 @@ UNMERGED   = "unmerged"
 HELD       = "held"
 KILLED     = "killed"
 DEFERRED   = "deferred"                                                      # built by deferred_wake.py
+LOST       = "lost"                                                          # the messages a kernel restart did not keep
 REFUSED    = "refused"                                                       # a new persona's launch, refused or silent
 LOOPING    = "looping"                                                       # the crash guard fired: no engine starts until a re-spin or a dismissal
 CRASHED    = "crashed"                                                       # an engine ended in the middle of a turn
@@ -32,7 +33,9 @@ RESPIN    = "respin"
 ADVISE    = "advise"
 INTERRUPT = "interrupt"
 
-NO_RESPIN_YET   = " The kernel will not re-spin it: automatic re-spins wait for the memento handshake."
+RESPINNING      = " The kernel is re-spinning it."
+NOT_NOW         = " The kernel will not re-spin it now."
+MEMORY_ADVISES  = " The kernel will not re-spin it: a memory line only advises."
 NO_RESPIN_ASKED = " The kernel will not re-spin it: its settings say advise only."
 
 UNDELIVERED = "advice.undelivered"                                           # the record of a block or a card that failed
@@ -53,19 +56,19 @@ def check_respin_action( setting, action ):
     if action not in ( RESPIN, ADVISE ):
         raise ValueError( f"{setting} is respin or advise, not {action!r}" )
 
-def build_pressure_advice( name, ratio, ceiling_tokens, action ):
+def build_pressure_advice( name, ratio, ceiling_tokens, action, respinning=False ):
     """
     Build pressure advice for a persona that crossed its re-spin line.
 
-    The kernel re-spins nothing by itself until the memento handshake is built.
-    So both settings yield an alert and only the wording differs.
+    Both settings yield an alert and only the wording differs.
 
     Requires:
         - `action` is the persona's `pressure.action` in force, either `respin` or `advise`.
+        - `respinning` is True when the kernel has taken the re-spin.
 
     Ensures:
         - Returns an `Advice` item with alert severity for either value.
-        - For `respin` the line says automatic re-spins wait for the memento handshake.
+        - For `respin` the line says the kernel is re-spinning the persona, or will not now.
         - For `advise` the line says the settings say advise only.
 
     Raises:
@@ -73,7 +76,8 @@ def build_pressure_advice( name, ratio, ceiling_tokens, action ):
     """
     check_respin_action( "pressure.action", action )
     where = f"{name} is at {ratio:.0%} of its {ceiling_tokens:,}-token ceiling."
-    return Advice( ALERT, PRESSURE, where + ( NO_RESPIN_YET if action == RESPIN else NO_RESPIN_ASKED ) )
+    if action != RESPIN: return Advice( ALERT, PRESSURE, where + NO_RESPIN_ASKED )
+    return Advice( ALERT, PRESSURE, where + ( RESPINNING if respinning else NOT_NOW ) )
 
 def format_cap_gibibytes( byte_count ):
     """Ensures: the count in gibibytes, whole when it is whole ("8"), else with one decimal."""
@@ -95,7 +99,7 @@ def build_memory_advice( name, ratio, cap_bytes, action ):
     """
     check_respin_action( "memory.action", action )
     where = f"{name}'s engine is at {ratio:.0%} of its {format_cap_gibibytes( cap_bytes )} GiB memory cap."
-    return Advice( ALERT, MEMORY, where + ( NO_RESPIN_YET if action == RESPIN else NO_RESPIN_ASKED ) )
+    return Advice( ALERT, MEMORY, where + ( MEMORY_ADVISES if action == RESPIN else NO_RESPIN_ASKED ) )
 
 def build_compaction_advice( name ):
     """Ensures: the line for a persona whose engine compacted its own context."""
@@ -310,6 +314,26 @@ def build_undelivered_advice( name, error_class ):
         - nothing
     """
     return Advice( ALERT, DEFERRED, f"{name}'s wake is deferred: a message to it could not be delivered ({error_class}). Send it again." )
+
+def build_lost_messages_advice( name, arrivals ):
+    """
+    Build the manager's line for the waiting messages a kernel restart lost (detail 405).
+
+    Requires:
+        - arrivals is a non-empty list of `inbox.received` data, each with `kind`, `channel` and, in a newer log, `sender`
+
+    Ensures:
+        - returns an alert Advice that counts the messages and names each one's kind, channel and sender
+        - names at most five and counts the rest
+        - a sender's words stay on one line and at most 64 characters, so a name cannot make a second line
+
+    Raises:
+        - nothing
+    """
+    named = [ f"{entry[ 'kind' ]}{' on ' + entry[ 'channel' ] if entry[ 'channel' ] else ''} from {' '.join( str( entry.get( 'sender' ) or 'the kernel' ).split() )[ :64 ]}" for entry in arrivals ]
+    rest  = f", and {len( named ) - 5} more" if len( named ) > 5 else ""
+    verb  = "it was" if len( named ) == 1 else "they were"
+    return Advice( ALERT, LOST, f"{name} had {build_count( len( named ), 'message' )} waiting when the kernel restarted; {verb} not kept: {', '.join( named[ :5 ] )}{rest}." )
 
 def build_silent_launch_advice( name, opening_seconds ):
     """

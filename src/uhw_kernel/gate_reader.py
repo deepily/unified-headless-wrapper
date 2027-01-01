@@ -6,15 +6,18 @@ Its source is the reader contract's spec, Section 10, and the rules' seam's spec
 """
 import asyncio
 import dataclasses
+import errno
 import inspect
 import os
+import stat
 import threading
 from dataclasses import dataclass
 from typing import Callable, Optional
 
 from uhw_kernel.command_parts import list_judged_parts, list_program_words, split_words
+from uhw_kernel.file_reading import NotPlainFile, read_plain_text
 from uhw_kernel.gate import ASK, ENFORCE, MODE_ORDER
-from uhw_kernel.rendered_places import list_rendered_places
+from uhw_kernel.rendered_places import MANDATE_LIMIT, list_rendered_places
 
 CONTRACT, REVISION = "trust-gate.contract-1", 5
 
@@ -398,12 +401,62 @@ async def read_guarded( read, line, folder, home, pool, seconds ):
 
 def read_text_file( path ):
     """
-    Return a file's text.
+    Return the text of a plain file, no link followed at its name.
+
+    Requires:
+        - path is a file's whole path.
+
+    Ensures:
+        - The file is read by `file_reading.read_plain_text`, so a pipe is not waited for.
+        - A file with a second name or over `MANDATE_LIMIT` bytes is refused, as a mandates file is.
 
     Raises:
-        - OSError when the file cannot be read
+        - OSError when nothing has the name, it is no plain file or it cannot be read; ValueError for bytes that are not UTF-8
     """
-    with open( path, encoding="utf-8" ) as handle: return handle.read()
+    try: data = read_plain_text( None, path, size_limit=MANDATE_LIMIT, single_name=True )
+    except NotPlainFile as refusal: raise OSError( errno.EINVAL, f"no plain file that can be read: {refusal.found}" ) from None
+    if data is None: raise FileNotFoundError( errno.ENOENT, os.strerror( errno.ENOENT ) )
+    return data.decode( "utf-8" )
+
+
+def is_real_folder( path ):
+    """
+    Say whether a path's last name is a folder itself, not a link to one.
+
+    Requires:
+        - path is a string.
+
+    Ensures:
+        - False for a link, for anything else and for a name that is absent or cannot be examined.
+
+    Raises:
+        - nothing
+    """
+    try: return stat.S_ISDIR( os.lstat( path ).st_mode )
+    except OSError: return False
+
+
+def resolve_linked_git_folder( workspace, pointer, main_checkout ):
+    """
+    Return the git folder that a linked tree's `.git` file names.
+
+    Requires:
+        - workspace and main_checkout are absolute; pointer is the `.git` file's text, stripped.
+
+    Ensures:
+        - A relative `gitdir:` is read against the workspace.
+        - The folder returned has its links resolved and lies under the main checkout's `.git/worktrees/`.
+
+    Raises:
+        - RuntimeError for a text that is no `gitdir:` line and for a folder elsewhere; neither quotes the text
+        - ValueError for a text that names no possible path
+    """
+    if not pointer.startswith( "gitdir:" ): raise RuntimeError( f"the .git of {workspace} names no git folder" )
+    named   = os.path.realpath( os.path.join( workspace, pointer[ len( "gitdir:" ): ].strip() ) )
+    allowed = os.path.join( os.path.realpath( main_checkout ), ".git", "worktrees" )
+    if not named.startswith( allowed + os.sep ):
+        raise RuntimeError( f"the .git of {workspace} names a git folder that is not under {allowed}" )
+    return named
 
 
 def build_persona_bounds( row, home, key_file, main_checkout, read_text=read_text_file ):
@@ -419,9 +472,12 @@ def build_persona_bounds( row, home, key_file, main_checkout, read_text=read_tex
         - `list_own_processes()` gives the process numbers in the row's control group, or None where the row has none.
         - `find_branch()` gives the branch checked out in the worktree, or None while it is detached; it reads the worktree's `.git` and the git folder's `HEAD` through `read_text` and starts no program, git included.
           A `HEAD` that names a ref outside `refs/heads/` gives the text after `ref: `.
+        - `.git` and `HEAD` are read only as plain files, no link followed, and a `.git` folder only when it is no link.
+        - `read_text_file` also refuses a file with a second name or over 1 MiB.
+        - A `gitdir:` is accepted only under the main checkout's `.git/worktrees/`, and no error quotes what was read.
 
     Raises:
-        - nothing; the functions raise OSError for a group that cannot be read and RuntimeError for a `.git` or a `HEAD` that is missing or malformed
+        - nothing; the functions raise OSError for a group that cannot be read and RuntimeError for a `.git` or a `HEAD` that is missing, malformed, no plain file or names a git folder elsewhere
     """
     def list_own_processes():
         """Return the process numbers in the persona's control group now, or None."""
@@ -432,19 +488,18 @@ def build_persona_bounds( row, home, key_file, main_checkout, read_text=read_tex
         """Return the worktree's branch, or None while detached; no program is started."""
         marker = f"{row.workspace}/.git"
         try:
-            if os.path.isdir( marker ): git_folder = marker
-            else:
-                pointer = read_text( marker ).strip()
-                if not pointer.startswith( "gitdir:" ): raise RuntimeError( f"the .git of {row.workspace} names no git folder: {pointer!r}" )
-                git_folder = os.path.join( row.workspace, pointer[ len( "gitdir:" ): ].strip() )     # a relative path is read against the workspace
+            if is_real_folder( marker ): git_folder = marker
+            else: git_folder = resolve_linked_git_folder( row.workspace, read_text( marker ).strip(), main_checkout )
             head = read_text( f"{git_folder}/HEAD" ).strip()
         except OSError as problem:
-            raise RuntimeError( f"the branch of {row.workspace} could not be read: {problem}" ) from problem
+            raise RuntimeError( f"the branch of {row.workspace} could not be read: {problem.strerror or type( problem ).__name__}" ) from None
+        except ValueError:                                  # bytes that are not text, or a path no system takes; either holds what was read
+            raise RuntimeError( f"the branch of {row.workspace} could not be read: its .git or its HEAD is not usable text" ) from None
         if head.startswith( "ref:" ):
             reference = head[ len( "ref:" ): ].strip()
             return reference[ len( HEADS_PREFIX ): ] if reference.startswith( HEADS_PREFIX ) else reference
         if head and all( character in "0123456789abcdef" for character in head ): return None
-        raise RuntimeError( f"the HEAD of {row.workspace} is neither a ref nor a commit: {head!r}" )
+        raise RuntimeError( f"the HEAD of {row.workspace} is neither a ref nor a commit" )
 
     return PersonaBounds( row.persona_id, row.role, row.workspace, main_checkout, home, list_own_processes, find_branch, key_file, list_rendered_places( row.workspace ) )
 

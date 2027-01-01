@@ -21,7 +21,7 @@ SEGMENT_NAME_FORMAT = "%Y.%m.%d-%H%M%S"
 SEGMENT_SUFFIX      = ".jsonl"
 TRUNCATION_MARKER   = "\n…[truncated]…\n"
 CAPPED_KINDS        = frozenset( { "engine.stdin", "engine.frame", "engine.stderr" } )
-DURABLE_KINDS       = frozenset( { "log.segment", "log.swept", "inbox.written", "inbox.undelivered", "inbox.broadcast_ack_failed",
+DURABLE_KINDS       = frozenset( { "log.segment", "log.swept", "inbox.received", "inbox.written", "inbox.undelivered", "inbox.broadcast_ack_failed",
                                    "gate.deny", "gate.ask" } )
 DURABLE_OWNERS      = frozenset( { "session" } )                       # every `session.` kind is durable
 
@@ -40,12 +40,13 @@ CATALOGUE = frozenset( {
     "engine.hook_file_unusable",                                             # the machine-wide hook file (2026-12-31)
     "engine.login", "engine.login.mode_fixed", "engine.overage",
     "inbox.received", "inbox.written", "inbox.duplicate", "inbox.rider", "inbox.rebuilt",
-    "inbox.undelivered",                                                                   # the amendment of 2026-12-06 (rows 251, 259, 260); Kernel-7, J4
+    "inbox.undelivered", "inbox.lost_check_failed",                                                                   # the amendment of 2026-12-06 (rows 251, 259, 260); Kernel-7, J4
     "voice.result", "voice.posted", "voice.documents_off",
     "gate.allow", "gate.would_deny", "gate.deny", "gate.ask", "gate.unreachable", "gate.unknown_tool",
     "gate.reader_disagreement", "gate.reader_stuck",
     "ask.opened", "ask.answered", "ask.expired", "ask.escalated",
     "memento.rehydrated", "memento.none", "respin.requested", "respin.rehydrated", "respin.without_memento",
+    "respin.mirror_failed", "respin.mirror_replaced",
     "mandates.duplicate_global",
     "watch.held_turn", "watch.pressure", "watch.compacted", "watch.memory",
     "pressure.window_unknown", "pressure.unmeasured", "memory.sample", "memory.uncapped",

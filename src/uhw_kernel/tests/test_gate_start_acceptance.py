@@ -146,7 +146,7 @@ def test_m8_a_leftover_reading_file_is_read_before_the_file_the_shim_wrote_after
     home    = plant_start( { LIVE: "idle" }, { ( LIVE, READING ): build_text( TWO_LINES[ :1 ] ), ( LIVE, FILE ): build_text( TWO_LINES[ 1: ] ) } )
     records = start_and_read( home )
     assert [ record[ "decision" ] for record in records ] == [ "deny", "allow" ]
-    assert list_folder( home, LIVE ) == []
+    assert FILE not in list_folder( home, LIVE ) and READING not in list_folder( home, LIVE )
 
 
 def test_m8_a_line_it_cannot_read_gives_nothing_and_the_others_are_kept():

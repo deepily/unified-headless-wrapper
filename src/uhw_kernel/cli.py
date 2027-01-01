@@ -51,7 +51,7 @@ USAGE            = """usage: lupin kernel run
        lupin persona send <persona id> <text> [--urgent] [--channel operator|console] [--json]
        lupin persona list [--manager ID] [--subtree] [--json]
        lupin persona stop <persona id> [--json]
-       lupin persona respin <persona id> [--now] [--json]
+       lupin persona respin <persona id> [--now] [--model <name>] [--json]
        lupin persona watch <persona id> [conversation|work|everything] [--no-follow]"""
 
 
@@ -323,9 +323,10 @@ def respin_persona( arguments, out, err ):
     Raises:
         - UsageError when the command does not take exactly one persona id.
     """
-    positional, options = read_options( arguments, ( "--json", "--now" ), () )
+    positional, options = read_options( arguments, ( "--json", "--now" ), ( "--model", ) )
     if len( positional ) != 1: raise UsageError( "respin takes a persona id" )
-    status, document = call_kernel( "POST", f"/personas/{positional[ 0 ]}/respin", body={ "trigger": "operator", "now": "--now" in options }, key=uuid.uuid4().hex )
+    body = { "trigger": "operator", "now": "--now" in options, **( { "model": options[ "--model" ] } if "--model" in options else {} ) }
+    status, document = call_kernel( "POST", f"/personas/{positional[ 0 ]}/respin", body=body, key=uuid.uuid4().hex )
     if status != 202: print_refusal( status, document, err ); return EXIT_REFUSED
     if "--json" in options: print( json.dumps( document ), file=out )
     elif document.get( "waiting" ): print( f"re-spin requested: {document[ 'name' ]} re-spins when its turn ends", file=out )

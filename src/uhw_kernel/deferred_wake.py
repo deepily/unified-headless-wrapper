@@ -30,7 +30,8 @@ CAUSES   = { CONFIGURATION: "the kernel's settings file has a bad key, {key}",
              ENGINE_VETTING_UNFINISHED: "the vetting of {subject} could not finish" }
 REMEDIES = { CONFIGURATION: "the file is corrected", HOST_CAPACITY: "room is freed",
              ENGINE_LOGIN:  "the sign-in is restored", ENGINE_QUOTA: "the buffet refills",
-             ENGINE_REFUSED: "it is re-spun", ENGINE_SILENT: "it is re-spun",
+             ENGINE_REFUSED: "it is re-spun, or at its next message once the engine or its settings have changed",
+             ENGINE_SILENT:  "it is re-spun, or at its next message once the engine or its settings have changed",
              ENGINE_VETTING_FAILED: "a version of {engine} passes",
              ENGINE_VETTING_UNFINISHED: "a version of {engine} passes, which its next message tries again" }
 VETTING_CAUSES = ( ENGINE_VETTING_FAILED, ENGINE_VETTING_UNFINISHED )     # the two causes that name an engine and a version
@@ -116,7 +117,8 @@ def build_manager_sentence( name, reason, key=None, pool_name=None, reset_time=N
                      build_silent_launch_cause( opening_seconds ) if reason == ENGINE_SILENT else None )
     cause  = CAUSES[ reason ].format( key=key, pool_name=pool_name, reset_time=time_words, launch_cause=launch_cause, subject=subject )
     remedy = REMEDIES[ reason ].format( engine=engine )
-    return f"{name}'s wake is deferred: {cause}. Its message is kept, and it wakes when {remedy}."
+    kept   = "kept while the kernel runs" if reason in ( ENGINE_REFUSED, ENGINE_SILENT ) else "kept"     # such a hold and its queue are in memory
+    return f"{name}'s wake is deferred: {cause}. Its message is {kept}, and it wakes when {remedy}."
 
 def build_deferral_advice( name, reason, key=None, pool_name=None, reset_time=None, now=None, engine_sentence=None, opening_seconds=None, engine=None, version=None ):
     """

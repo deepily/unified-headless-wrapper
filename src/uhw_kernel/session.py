@@ -18,8 +18,8 @@ from uhw_kernel.context_window_lookup import ( MODEL_UNREPORTED, WINDOW_UNKNOWN,
                                               should_narrate_unknown_window )
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
-from uhw_kernel.inbox import NO_TOOL, build_block
-from uhw_kernel.launch import HOOK_CHECK_FAILED, SETTINGS_UNREADABLE, LaunchRefused, build_format_rules_version
+from uhw_kernel.inbox import NO_TOOL, build_block, get_sender_of
+from uhw_kernel.launch import HOOK_CHECK_FAILED, SETTINGS_UNREADABLE, LaunchRefused, build_format_rules_version, compute_launch_digest
 from uhw_kernel.persona_name import get_display_name
 from uhw_kernel.quota_keeper import BLOCKED_STATES, LOGIN_HOLD
 from uhw_kernel.turn_end import mark_idle_card_due
@@ -33,11 +33,16 @@ TICK_SECONDS        = 0.5          # how often the watch looks at a busy turn
 STDERR_KEPT_LINES   = 200
 MEMENTO_REQUEST     = "Your engine compacted its context. At your next safe checkpoint, write your memento (memento_io.py write --slot io)."
 
+TURN_RUNNING_STATES = ( SessionState.busy, SessionState.awaiting_human, SessionState.interrupting, SessionState.respawning )
 DISPOSITION_WRITTEN  = "written"      # the message went to the engine as a turn
 DISPOSITION_QUEUED   = "queued"       # it waits for the result, the respawn or the launch
 DISPOSITION_DEFERRED = "deferred"     # the launch is held (refused, silent or crash-looping): the message is kept until every cause is lifted
 CRASH_LOOPING        = "crash_looping"   # the held launch's cause while the row's `crash_looping` flag is set (Kernel-7 plan, H2)
 DISPOSITION_DUPLICATE = "duplicate"   # the inbox has seen this notification: it is dropped and `inbox.duplicate` written
+
+COMPARE_KEPT_SECONDS = 900     # how long a held launch found unchanged is not built again (detail 402)
+RETRIED_BY_COMPARE   = { launch_outcome.REFUSED, launch_outcome.SILENT }
+VERSION_UNREAD = "no engine version was read"
 POSTED_RESULTS        = ( "success", "error" )   # an `interrupted` result is the kernel's own signal and is not posted
 
 
@@ -163,16 +168,18 @@ class SessionCollaborators:
     - write_block: (manager_id, block, wakes) queuing a non-urgent block in a manager's inbox.
     - post_card: (card, *, persona_id, level, word) posting a card via card_poster.CardPoster. Keywords populate advice.undelivered if delivery fails.
     - write_record: (name, fields) writing one record to the kernel log (advice.undelivered).
-    - write_row: (fields) updating the persona's registry row.
-    - post_alert: (text) posting an alert naming the persona for a resume mismatch.
+    - write_row: (fields) updating the persona's registry row. post_alert: (text) alerting on a resume mismatch.
     - get_rider: optional () -> dict | None returning the next envelope rider (prepend, append, rider_version).
     - read_persona_setting: optional ( key, default ) -> value, the persona's setting in force now: the operator's override,
       else the manifest's value, else `default`. Without it the value the session was built with stands.
     - send_receipt: optional (messages) callable or coroutine sending a receipt after ledger and log sync.
     - acknowledge_broadcast: optional async (message) from frame_delivery.build_broadcast_acknowledger, awaited for each broadcast after ledger and log sync. None writes none.
-    - request_respin: optional (persona_id, trigger) initiating the re-spin handshake.
+    - request_respin: optional (persona_id, trigger) -> bool initiating the re-spin; False when the kernel declines.
     - read_engine_version: optional async () -> str | None reading the engine binary's version at each launch; None or a failed read keeps the identity's version.
     - turn_ended: optional (persona_id) -> bool called when a turn has ended and the session is idle; True when a re-spin that waited for the turn's end takes the persona now, so no queued turn is written.
+    - queue_owed_first_turn: optional () from the host, putting a first-turn block still owed to this conversation at the head of the queue.
+    - note_written: optional (messages) called once a turn's messages have reached the engine.
+    - note_turn_cut, note_turn_ended: optional (); a cut is an urgent message or a crash, an end is a result or another interrupt.
     - read_kills_at_engine_end: optional (process) called at engine exit to read its scope memory.events once and report new kills.
     - is_kill_told: optional (process) -> bool reporting whether a launch's memory kill was already reported.
     - post_reply: optional async (message, abstract, broadcast_only=False) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
@@ -208,12 +215,17 @@ class SessionCollaborators:
     read_engine_version      : object = None
     turn_ended               : object = None
     read_kills_at_engine_end : object = None
+    queue_owed_first_turn    : object = None
+    note_written             : object = None
+    note_turn_cut            : object = None
+    note_turn_ended          : object = None
     is_kill_told             : object = None
     post_reply               : object = None
     record_crash             : object = None
     release_descriptors      : object = None
     free_scope               : object = None
     check_shim               : object = None
+    read_settings_stamp      : object = None     # a value that changes when the kernel's settings do
     acknowledge_broadcast    : object = None
     check_vetting            : object = None
     wake_lock                : object = None
@@ -223,16 +235,6 @@ class SessionCollaborators:
     send_poke                : object = None
     write_queued             : object = None
     save_frame               : object = None
-
-
-def get_sender_of( message ):
-    """
-    Name who sent a message.
-
-    Ensures:
-        - returns the sending persona's id, else the sender's name, else the broadcast's origin, else the human channel, else `None`.
-    """
-    return message.sender_persona_id or message.sender_name or message.broadcast_from or message.channel
 
 
 def compute_occupancy( usage ):
@@ -308,8 +310,15 @@ class Session:
         self.interrupt_noticed = False             # the turn written opens with the interrupt notice
         self.process           = None
         self.conversation_id   = identity.conversation_id
+        self.is_asking_for_memento = False             # a re-spin's memento is being asked for: everything else queues
+        self.ask_ended         = None              # the event the host waits on while `handshake` is True
         self.launch_blocked    = set()             # the held launch's causes (REFUSED, SILENT, CRASH_LOOPING, quota, login, engine_vetting_failed, engine_vetting_unfinished); the engine starts only when empty
         self.crash_block_id    = None              # the queued crash block's identifier until a turn delivers it (H1)
+        self.held_engine_version = None            # with a refused or silent hold: the engine's version at that launch (AO1)
+        self.held_launch_digest  = None            # and the digest of that launch as it was built; both in memory only
+        self.held_conversation   = None            # and the conversation it was built for, so a compare builds like for like
+        self.unchanged_at        = None            # ( time, settings stamp ) of the last compare that found nothing changed (AO2)
+        self.compare_fault       = None            # the cause last written for a compare that could not be made
         self.resume_reason     = identity.resume_reason   # written as `session.resumed` at the next resumed opening frame, then None (G3)
         self.stopping          = False
         self.stopped_in_turn   = False                                     # the last stop cut a turn: row 291, the mark of a cut turn
@@ -395,6 +404,8 @@ class Session:
 
         Ensures:
             - `session.state { from, to, reason }` is written and the state changed.
+            - During a re-spin's handshake the row's state is left as it is: it reads `respinning`.
+            - During it, a state in which no turn runs wakes the wait: every end of a turn passes here.
 
         Raises:
             - nothing
@@ -402,7 +413,8 @@ class Session:
         if new_state == self.state: return
         old, self.state = self.state, new_state
         await self.record( "session.state", { "from": old.value, "to": new_state.value, "reason": reason } )
-        await self.write_row( { "state": new_state.value } )
+        if not self.is_asking_for_memento: await self.write_row( { "state": new_state.value } )
+        elif new_state not in TURN_RUNNING_STATES: self.end_ask()
 
     def get_now( self ):
         """
@@ -560,6 +572,7 @@ class Session:
         if self.is_vetting():
             engine_version, answer = await self.ask_vetting( engine_version )
             if answer.answer != vetting.LAUNCH: return await self.settle_vetting( answer, reason )
+        self.built_conversation = self.conversation_id             # a refused engine may leave another id behind
         try:
             launch = self.collaborators.build_launch( self.conversation_id )
             if self.collaborators.check_shim is not None: await self.check_hook( launch )     # absent, unreadable or failing: the launch is refused with the cause named
@@ -568,6 +581,7 @@ class Session:
         command = launch.command
         adapter.refuse_snap_binary( launch.engine_argv[ 0 ] )                      # the engine, not `systemd-run` when the scope wraps it
         self.reset_launch_state()
+        self.built_launch = launch
         environment = { **os.environ, "NO_COLOR": "1", **launch.environment, **( self.identity.environment or {} ) }
         if self.collaborators.free_scope is not None: await self.collaborators.free_scope()       # immediately before `systemd-run` (row 264, ruling 4)
         if not self.is_vetting() and self.collaborators.read_engine_version is not None: engine_version = await self.collaborators.read_engine_version() or engine_version   # each launch reads again: the binary updates itself
@@ -589,6 +603,7 @@ class Session:
         self.tasks.append( asyncio.create_task( self.watch_process( self.process, self.pumps ) ) )
         outcome = await self.await_launch_outcome()
         self.launch_outcome = outcome
+        self.built_engine_version = engine_version
         if outcome == launch_outcome.STARTED:
             await self.set_state( SessionState.idle, "launch started" )
             if self.mismatch_close:
@@ -695,6 +710,77 @@ class Session:
             self.launch_blocked.discard( vetting.ENGINE_VETTING_UNFINISHED )
             await self.hold_for_vetting( answer, f"{self.identity.engine} {answer.version} did not pass vetting: {answer.cause}" )
 
+    def is_launch_deferred( self ):
+        """
+        Say whether the next message will leave this persona's launch held.
+
+        Ensures:
+            - True for a refused or silent hold whose kept compare found nothing changed, since the message builds no launch.
+            - False for such a hold with no kept compare: the next message compares, and may launch.
+            - True for a vetting hold only when no vetting check is asked again at a message.
+            - False otherwise; quota, sign-in and a crash loop are on the row and answered from it.
+
+        Raises:
+            - nothing
+        """
+        if self.launch_blocked & vetting.VETTING_CAUSES and not self.is_vetting(): return True
+        return bool( self.launch_blocked & RETRIED_BY_COMPARE ) and self.is_compare_kept()
+
+    def read_stamp( self ):
+        """
+        Ensures:
+            - returns the settings stamp, or None when no reader is given
+        """
+        reader = self.collaborators.read_settings_stamp
+        return None if reader is None else reader()
+
+    def is_compare_kept( self ):
+        """
+        Say whether the last unchanged compare still stands.
+
+        Ensures:
+            - True inside `COMPARE_KEPT_SECONDS` of it and while the settings stamp is the same.
+        """
+        if self.unchanged_at is None: return False
+        when, stamp = self.unchanged_at
+        return self.collaborators.clock.monotonic() - when < COMPARE_KEPT_SECONDS and stamp == self.read_stamp()
+
+    async def try_launch_again( self ):
+        """
+        Build a refused or silent persona's launch again, and lift the hold when it differs.
+
+        Requires:
+            - the persona is held for `refused` or `silent` and nothing else, and has no process
+
+        Ensures:
+            - A kept unchanged result does nothing.
+            - The launch is built as a launch is, files written, and the engine's version read; no engine is started here.
+            - A different version or digest removes the hold, so the delivery that asked launches once.
+            - No difference keeps the hold and the result; so does a compare that cannot be made, where the launch cannot be built
+              or the version reads nothing, with a record naming the cause only when it differs from the last one written.
+
+        Raises:
+            - nothing
+        """
+        if self.is_compare_kept(): return
+        self.unchanged_at = ( self.collaborators.clock.monotonic(), self.read_stamp() )
+        fault, version, digest = None, self.identity.engine_version, None
+        try:
+            if self.collaborators.read_engine_version is not None: version = await self.collaborators.read_engine_version()
+            if self.collaborators.read_engine_version is not None and not version: fault = VERSION_UNREAD
+            else: digest = compute_launch_digest( self.collaborators.build_launch( self.held_conversation ) )
+        except Exception as error:                                     # a message is never lost to a compare
+            fault = f"{type( error ).__name__}: {error}"
+        if fault is not None:
+            if fault != self.compare_fault:
+                self.compare_fault = fault
+                await self.record( "session.resume_deferred", { "reason": "compare_failed", "error": fault }, durable=True )
+            return
+        self.compare_fault = None
+        if ( version, digest ) == ( self.held_engine_version, self.held_launch_digest ): return
+        self.launch_blocked -= RETRIED_BY_COMPARE
+        self.held_engine_version, self.held_launch_digest, self.unchanged_at = None, None, None
+
     async def hold_launch( self, cause, reason_word, deferral_advice ):
         """
         End a launch with no process and hold it: the tail every held launch shares.
@@ -710,6 +796,7 @@ class Session:
         """
         self.process = None
         self.launch_blocked.add( cause )
+        self.unchanged_at = None                                  # the next message compares
         await self.record( "session.resume_deferred", { "reason": reason_word }, durable=True )
         self.advise( deferral_advice )
         await self.set_state( SessionState.idle, f"launch {cause}" )
@@ -845,6 +932,9 @@ class Session:
             await self.write_row( { "spawn": { "status": "failed", "reason": reason } } )
             await self.set_state( SessionState.closed, f"launch {outcome}" )
             return outcome
+        self.held_engine_version, self.held_launch_digest = self.built_engine_version, compute_launch_digest( self.built_launch )
+        self.compare_fault = None                                  # a new hold: its first fault is new
+        self.held_conversation = self.built_conversation
         await self.hold_launch( outcome, reason, deferral_advice )
         return outcome
 
@@ -880,6 +970,7 @@ class Session:
         """
         if cause not in self.launch_blocked: return False
         self.launch_blocked.discard( cause )
+        if cause in ( launch_outcome.REFUSED, launch_outcome.SILENT ): self.held_engine_version, self.held_launch_digest = None, None
         if self.launch_blocked: return True                                     # another cause still holds the launch
         if self.collaborators.inbox.queue and self.process is None:
             await self.start_for_queue()
@@ -919,15 +1010,18 @@ class Session:
             - Urgent messages are placed ahead of non-urgent messages and behind earlier urgent ones.
             - When interrupting, respawning, or closed, queues the message without writing a turn.
             - When a launch is blocked, keeps the message at the queue head and returns `DISPOSITION_DEFERRED`.
+            - During a re-spin's handshake every message queues and none interrupts, urgent ones included (persona bootstrap spec, the amendment for row 448, part 7).
             - A message to a persona held under either vetting word first asks the check again (`try_vetting_again`), which may lift the hold and let this delivery go on.
+            - A message to a persona held for nothing but a refused or silent launch first compares the launch (`try_launch_again`), which may lift it.
             - Returns `DISPOSITION_WRITTEN`, `DISPOSITION_QUEUED`, `DISPOSITION_DEFERRED`, or `DISPOSITION_DUPLICATE`.
 
         Raises:
             - nothing
         """
         if not self.collaborators.inbox.receive( message, via ): return DISPOSITION_DUPLICATE
-        if self.state == SessionState.closed: return DISPOSITION_QUEUED
+        if self.state == SessionState.closed or self.is_asking_for_memento: return DISPOSITION_QUEUED
         if self.launch_blocked & vetting.VETTING_CAUSES and self.is_vetting() and self.process is None: await self.try_vetting_again()
+        if self.launch_blocked and self.launch_blocked <= RETRIED_BY_COMPARE and self.process is None and not self.stopping: await self.try_launch_again()
         if self.launch_blocked: return DISPOSITION_DEFERRED
         if self.state == SessionState.idle:
             if self.process is None:
@@ -939,15 +1033,18 @@ class Session:
             await self.interrupt( "urgent" )
         return DISPOSITION_QUEUED
 
-    async def write_next_turn( self, interrupted_tool=None ):
+    async def write_next_turn( self, interrupted_tool=None, only=None ):
         """
         Write the queued inbox messages to the engine as a single turn.
 
         Requires:
             - interrupted_tool is None or the name of the cut tool call
+            - only is None, or the queued message to write alone
 
         Ensures:
             - returns True when a turn was written and False otherwise
+            - during a re-spin's handshake writes nothing but the message named by `only`
+            - a first-turn block still owed goes into the envelope of the first queued messages written, ahead of them
             - writes all inbox messages as one envelope and sets the state to busy
             - keeps the sent messages in `in_flight` until the result arrives
             - when the envelope carries the crash block (`crash_block_id`), the row's `interrupted_block` is set to None once it is acknowledged
@@ -958,10 +1055,12 @@ class Session:
             - nothing
         """
         inbox = self.collaborators.inbox
+        if self.is_asking_for_memento and only is None: return False
         if self.is_waiting_after_error(): return False
+        if only is None and inbox.queue and self.collaborators.queue_owed_first_turn is not None: self.collaborators.queue_owed_first_turn()
         if inbox.queue and not await self.admit_turn(): return False
         rider = self.collaborators.get_rider() if self.collaborators.get_rider is not None else None
-        taken = inbox.take_envelope( interrupted_tool, rider )
+        taken = inbox.take_envelope( interrupted_tool, rider, only=only )
         if taken is None: return False
         text, messages = taken
         self.turn_ridden = rider is not None                # the reply's record says what this turn carried, though the override may change mid-turn
@@ -976,6 +1075,7 @@ class Session:
             inbox.requeue( messages )
             self.turn_id -= 1
             return False                                              # the process's exit follows
+        if self.collaborators.note_written is not None: self.collaborators.note_written( messages )
         self.in_flight         = messages
         self.interrupt_noticed = interrupted_tool is not None
         self.saw_error_step    = False
@@ -1005,6 +1105,37 @@ class Session:
             result = self.collaborators.send_receipt( messages )
             if asyncio.iscoroutine( result ): await result
         return True
+
+    async def write_request( self, block ):
+        """
+        Write one kernel block as a turn of its own, leaving the queue as it is.
+
+        Requires:
+            - block is a finished kernel block; the session is idle
+
+        Ensures:
+            - returns True when the block was written; on False it is no longer queued
+
+        Raises:
+            - nothing
+        """
+        message = self.build_kernel_message( block )
+        self.collaborators.inbox.receive( message, "live" )
+        if await self.write_next_turn( only=message ): return True
+        self.collaborators.inbox.queue = [ queued for queued in self.collaborators.inbox.queue if queued is not message ]
+        return False
+
+    def end_ask( self ):
+        """
+        Wake whoever waits for the turn's end during a re-spin's handshake.
+
+        Ensures:
+            - sets `ask_ended` when there is one
+
+        Raises:
+            - nothing
+        """
+        if self.ask_ended is not None: self.ask_ended.set()
 
     async def admit_turn( self ):
         """
@@ -1213,6 +1344,7 @@ class Session:
             interrupted = self.read_stopped_text()
             reason      = f"signal {signal_number}" if signal_number is not None else f"exit {exit_code}"
             self.requeue_crash_block( build_crash_block( self.get_now(), reason, interrupted ), interrupted )
+            if self.collaborators.note_turn_cut is not None: self.collaborators.note_turn_cut()   # after the crash block, so that a repeated first turn is read first
             self.resume_reason = "crash"                                         # the next launch's opening frame writes `session.resumed { reason: crash }`
             await self.write_row( { "crashed_at": now, "resume_reason": "crash", "interrupted_block": { "text": interrupted, "reason": reason }, "process_id": None } )   # the block is rebuilt from it after a kernel restart (H1)
         if self.hold_cause is not None:
@@ -1392,6 +1524,7 @@ class Session:
         Raises:
             - nothing
         """
+        if self.state != SessionState.interrupting and self.collaborators.note_turn_ended is not None: self.collaborators.note_turn_ended()
         broadcasts             = notifications.is_broadcast_only( message.kind for message in self.in_flight )
         broadcast_only         = broadcasts and not self.interrupt_noticed     # the notice is a block of the envelope too
         self.last_result_frame = True
@@ -1414,6 +1547,7 @@ class Session:
         if event.status == "error" and self.process is not None and not self.exited:
             self.error_wait_task = asyncio.create_task( self.wait_after_error( self.process ) )
         await self.set_state( SessionState.idle, "result" )
+        if self.is_asking_for_memento: return                                           # the re-spin takes the persona: nothing queued is written
         if self.collaborators.turn_ended is not None and self.collaborators.turn_ended( self.identity.persona_id ): return   # a re-spin waited for this turn's end and takes the persona now
         if self.is_waiting_after_error(): return                                        # the wait writes or judges when it ends
         if self.collaborators.inbox.queue: await self.write_next_turn()                 # TurnEnd-1: the next turn starts, and no verdict is taken
@@ -1758,8 +1892,8 @@ class Session:
             - Writes the persona `pressure` row with `ratio`, `status`, `reason`, and `measured_at`.
             - Sets `status` to `unknown` and `ratio` to null when no context window row exists, `reason` saying why.
             - Records one `watch.pressure` event per upward crossing of the notice and respin lines.
-            - At the respin line, tells the manager at `alert`, writes no `respin.requested`, and does not stop the session, whatever `pressure.action` says.
-            - The line's `watch.pressure` record carries `action: advise` (the kernel's act), while the manager's wording follows the setting.
+            - At the respin line, tells the manager at `alert`; with `pressure.action` `respin` it also calls `request_respin`, which may decline.
+            - The line's `watch.pressure` record carries the kernel's act: `respin` when the request was taken, else `advise`.
             - Treats a drop beyond `compaction_drop_fraction` as implicit compaction.
 
         Raises:
@@ -1783,12 +1917,16 @@ class Session:
         for line, threshold in ( ( "notice", notice ), ( "respin", respin ) ):
             if ratio < threshold or line in self.crossed: continue
             self.crossed.add( line )
-            action = "advise" if line == "respin" else "none"                    # until the memento handshake is built the kernel advises at the line, whatever `pressure.action` says (ruling 10)
+            action, wanted = "none", None
+            if line == "respin":
+                wanted = self.get_setting_in_force( "pressure.action", settings.action )
+                ask    = self.collaborators.request_respin
+                action = "respin" if wanted == "respin" and ask is not None and ask( self.identity.persona_id, "pressure" ) else "advise"
             await self.record( "watch.pressure", { "occupancy_tokens": occupancy, "window_tokens": row.window_tokens, "ceiling_tokens": row.ceiling_tokens,
                                                     "ratio": round( ratio, 4 ), "line": line, "action": action, "model": self.reading.model,
                                                     "source": "step_update" } )
             if line != "respin": continue
-            self.advise( manager_advice.build_pressure_advice( self.identity.name, ratio, row.ceiling_tokens, self.get_setting_in_force( "pressure.action", settings.action ) ) )
+            self.advise( manager_advice.build_pressure_advice( self.identity.name, ratio, row.ceiling_tokens, wanted, action == "respin" ) )
 
     async def record_turn_cut( self, by ):
         """
@@ -1819,7 +1957,7 @@ class Session:
         Ensures:
             - Records a `watch.compacted` event with token counts, explicit flag, and stall duration.
             - Clears crossed threshold markers to re-arm them.
-            - Queues a `kernel` memento request for the next envelope.
+            - Queues a `kernel` memento request for the next envelope, but not while a re-spin's handshake asks for one.
             - Advises the manager of the compaction.
             - Interrupts a busy session when `compaction_action` is `interrupt`.
 
@@ -1828,7 +1966,8 @@ class Session:
         """
         await self.record( "watch.compacted", { "before_tokens": before, "after_tokens": after, "explicit": explicit, "stall_seconds": stall_seconds } )
         self.crossed.clear()
-        self.collaborators.inbox.receive( self.build_kernel_message( build_kernel_block( self.get_now(), "memento", MEMENTO_REQUEST ) ), "live" )
+        if not self.is_asking_for_memento:
+            self.collaborators.inbox.receive( self.build_kernel_message( build_kernel_block( self.get_now(), "memento", MEMENTO_REQUEST ) ), "live" )
         self.advise( manager_advice.build_compaction_advice( self.identity.name ) )
         if self.settings.pressure.compaction_action == "interrupt" and self.state == SessionState.busy:
             await self.interrupt( "pressure_compaction" )
@@ -1944,6 +2083,8 @@ class Session:
             self.collaborators.inbox.requeue( [ self.build_kernel_message( text ) ] )
             self.interrupted_tool = None
         if cause == quota_turn.QUOTA_EXHAUSTED: self.interrupted_tool = None      # the reopening line speaks for the cut turn
+        note = self.collaborators.note_turn_cut if cause == "urgent" else self.collaborators.note_turn_ended
+        if note is not None: note()
         await self.set_state( SessionState.interrupting, f"interrupt {cause}" )
         self.signal_at = self.collaborators.clock.monotonic()
         self.end_process_group_now( adapter.INTERRUPT_SIGNAL )

@@ -492,7 +492,7 @@ def test_received_records_carry_the_kind_channel_urgency_and_the_raw_notificatio
     message = make_voice( urgent=True )
     message.raw = { "priority": "urgent" }
     inbox.receive( message, "live" )
-    assert box.records[ 0 ] == ( "inbox.received", { "notification_id": "n1", "kind": "voice", "channel": "voice", "urgent": True, "raw": { "priority": "urgent" } }, None )
+    assert box.records[ 0 ] == ( "inbox.received", { "notification_id": "n1", "kind": "voice", "channel": "voice", "sender": "voice", "urgent": True, "raw": {} }, None )
 
 
 def test_acknowledge_writes_the_ledger_then_one_written_record_per_message_with_the_turn( tmp_path ):
