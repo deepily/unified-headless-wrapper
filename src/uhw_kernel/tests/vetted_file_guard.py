@@ -104,7 +104,7 @@ def install_audit_hook():
         - a second call installs nothing; the hook cannot be removed, so it only records while `state[ "recording" ]` is True
     """
     if state[ "installed" ]: return
-    state[ "watched" ]   = find_account_file()
+    state[ "watched" ]        = find_account_file()
     state[ "watched_folder" ] = find_account_engine_folder()
-    state[ "installed" ] = True
+    state[ "installed" ]      = True
     sys.addaudithook( audit )
