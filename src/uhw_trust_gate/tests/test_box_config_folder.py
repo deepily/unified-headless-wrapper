@@ -11,6 +11,7 @@ import unittest
 from uhw_trust_gate.box_line import build_box_options, build_boxed_line, list_writable_folders
 from uhw_trust_gate.contract import BoxFacts, BoxRefused
 from uhw_trust_gate.tests import test_box_line
+from uhw_trust_gate.tests.test_box_held_names import NamedHost
 
 HOME, OWN, MAIN, STATE = "/home/x", "/w/own", "/srv/main", "/data/engine"
 CONFIG                 = "/home/x/.gemini/config"
@@ -123,6 +124,78 @@ class ProjectsRefusalTest( unittest.TestCase ):
                              build_host( files=( HOOKS, ), folders=( "/home/x/.gemini", ) ), shared_folders=( "/home/x/.gemini", ) )
 
 
+LINK_TEXT  = "a protected folder contains a link and cannot be held: "
+TWICE_TEXT = "a protected file has a second name and cannot be held: "
+UNREAD     = "a protected folder cannot be read and cannot be held: "
+
+
+def build_named_host( files=(), folders=(), links=(), **held ):
+    """
+    Return a fake host, as `build_host` does, that can also hold second names and folders not read.
+
+    Requires:
+        - arguments as `build_host` and `NamedHost`
+
+    Ensures:
+        - a `NamedHost` holding the accepted folders
+    """
+    return NamedHost( files=files, folders=set( PRESENT ) | set( folders ), links=links, **held )
+
+
+class ConfigContentTest( unittest.TestCase ):
+    """What the box holds read-only inside the config folder is judged as a protected folder is (second part, 1)."""
+
+    def assert_refused( self, message, host, **changes ):
+        with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "agy" ], build_facts( **changes ), host )
+        self.assertEqual( str( raised.exception ), message )
+
+    def test_a_link_at_any_depth_refuses( self ):
+        for link in ( CONFIG + "/mcp_config.json", CONFIG + "/plugins", CONFIG + "/plugins/x/deep/link" ):
+            with self.subTest( link=link ):
+                folders = ( CONFIG + "/plugins", CONFIG + "/plugins/x", CONFIG + "/plugins/x/deep" )
+                self.assert_refused( LINK_TEXT + link, build_named_host( folders=folders, links=( link, ) ) )
+
+    def test_a_broken_link_refuses_as_any_other_does( self ):
+        self.assert_refused( LINK_TEXT + CONFIG + "/broken", build_named_host( links=( CONFIG + "/broken", ) ) )
+
+    def test_a_file_with_a_second_name_refuses( self ):
+        for name in ( CONFIG + "/config.json", CONFIG + "/plugins/x/tool.json" ):
+            with self.subTest( name=name ):
+                host = build_named_host( files=( name, ), folders=( CONFIG + "/plugins", CONFIG + "/plugins/x" ), twice=( name, ) )
+                self.assert_refused( TWICE_TEXT + name, host )
+
+    def test_a_folder_that_cannot_be_read_refuses_with_the_approved_text( self ):
+        folder = CONFIG + "/plugins"
+        for held in ( { "closed": ( folder, ) }, { "unlisted": ( folder, ) } ):
+            with self.subTest( held=held ): self.assert_refused( UNREAD + folder, build_named_host( folders=( folder, ), **held ) )
+
+    def test_the_config_folder_that_cannot_be_read_is_named_itself( self ):
+        self.assert_refused( UNREAD + CONFIG, build_named_host( closed=( CONFIG, ) ) )
+
+    def test_projects_is_not_read( self ):
+        """
+        Assert that a link, a second name and a folder not read, all inside `projects`, launch.
+
+        Ensures:
+            - returns when the line is built
+        """
+        inside = PROJECTS + "/a"
+        host   = build_named_host( files=( inside + "/f", ), folders=( inside, ), links=( PROJECTS + "/link", ), twice=( inside + "/f", ), closed=( PROJECTS, inside ), unlisted=( inside, ) )
+        self.assertIn( PROJECTS, build_boxed_line( [ "agy" ], build_facts(), host ) )
+
+    def test_a_clean_config_folder_launches( self ):
+        host = build_named_host( files=( HOOKS, CONFIG + "/mcp_config.json", CONFIG + "/plugins/x/hooks.json" ), folders=( CONFIG + "/plugins", CONFIG + "/plugins/x" ) )
+        self.assertIn( PROJECTS, build_boxed_line( [ "agy" ], build_facts(), host ) )
+
+    def test_the_hook_file_keeps_its_own_text_and_is_judged_before_the_folder( self ):
+        self.assert_refused( f"a machine-wide hook file is a link and cannot be held: {HOOKS}", build_named_host( links=( HOOKS, ) ) )
+        self.assert_refused( TWICE_TEXT + HOOKS, build_named_host( files=( HOOKS, ), twice=( HOOKS, ) ) )
+
+    def test_a_box_not_given_the_config_folder_is_not_read( self ):
+        host = build_named_host( links=( CONFIG + "/mcp_config.json", ) )
+        self.assertIsInstance( build_boxed_line( [ "agy" ], build_facts( other_engine_state=() ), host ), list )
+
+
 @unittest.skipUnless( shutil.which( "bwrap" ), "bubblewrap is not on this host" )
 class ConfigFolderAgainstBubblewrapTest( unittest.TestCase ):
 
@@ -194,6 +267,27 @@ class ConfigFolderAgainstBubblewrapTest( unittest.TestCase ):
         self.assertEqual( self.run_boxed( "true" ), 0 )
         self.assertNotEqual( self.run_boxed( f"echo x > {self.hooks}" ), 0 )
         self.assertFalse( os.path.lexists( self.hooks ) )
+
+
+    def test_a_link_or_a_second_name_in_the_config_folder_refuses_the_launch( self ):
+        """
+        Assert that, on the real host, a link at depth, a broken one and a hard link each refuse the launch.
+
+        Ensures:
+            - returns when each refusal names the path, and a link inside `projects` refuses nothing
+        """
+        plugin = os.path.join( self.config, "plugins", "x" )
+        os.symlink( "/tmp", os.path.join( self.projects, "fine" ) )
+        self.assertEqual( self.run_boxed( "true" ), 0 )
+        for make, name, text in ( ( os.symlink, "deep-link", LINK_TEXT ), ( os.symlink, "broken", LINK_TEXT ), ( os.link, "second", TWICE_TEXT ) ):
+            path = os.path.join( plugin, name )
+            with self.subTest( name=name ):
+                make( "/nonexistent-target" if name == "broken" else ( os.path.join( self.config, "config.json" ) if make is os.link else "/tmp" ), path )
+                with self.assertRaises( BoxRefused ) as raised: build_boxed_line( [ "true" ], self.facts )
+                named = [ path, os.path.join( self.config, "config.json" ) ] if make is os.link else [ path ]   # both names of a hard link are second names
+                self.assertIn( str( raised.exception ), [ text + one for one in named ] )
+                os.remove( path )
+                self.assertEqual( self.run_boxed( "true" ), 0 )
 
 
 if __name__ == "__main__":

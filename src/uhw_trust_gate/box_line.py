@@ -37,6 +37,11 @@ Added on Rick's word so that no boxed persona writes the host's engine settings,
   read-only root holds, the machine-wide hook file with it. `find_machine_wide_holds` still refuses a link or a second
   name of that file, and an absent one launches.
 
+Added on Rick's card for the box's second part, and not in the reference:
+- Where the box writes `projects` inside `~/.gemini/config`, all else there is judged as a protected folder is: a link at
+  any depth, a file with a second name or a folder not read refuses the launch: `find_config_fault`, through
+  `find_content_fault`, which takes `skip` for `projects`.
+
 Added for a path of two slashes, which Linux reads as one, and not in the reference:
 - Every path is normalised by the contract's `normalize_path`.
 - `find_linked_parents` ends on any path.
@@ -288,18 +293,20 @@ def find_rendered_holds( facts, host ):
     return places
 
 
-def find_content_fault( path, host ):
+def find_content_fault( path, host, skip=() ):
     """
     Return why a protected place cannot be held for what is in it, in words, or None.
 
     Requires:
         - path is an absolute path of a file or a folder that is not itself a link.
+        - skip holds absolute paths, normalised, that are not read; by default none.
 
     Ensures:
         - A fault is a link at any depth, a file with a second name, or a folder that cannot be listed or entered. The
           place itself is judged as what it holds is.
         - Names are read in order, and a folder's content before the name after it. The first fault met is the one
           returned. No link is followed, so a broken link is found as any other is.
+        - A path in `skip` is not read, nor is anything inside it.
 
     Raises:
         - Nothing of its own: a folder the host will not list is a fault in words.
@@ -307,6 +314,7 @@ def find_content_fault( path, host ):
     pending = [ path ]
     while pending:
         found = pending.pop()
+        if found in skip: continue
         if found != path and host.is_link( found ): return f"a protected folder contains a link and cannot be held: {found}"
         if host.is_folder( found ):
             unread = f"a protected folder cannot be read and cannot be held: {found}"
@@ -317,6 +325,25 @@ def find_content_fault( path, host ):
         elif host.is_file( found ) and host.count_names( found ) > 1:
             return f"a protected file has a second name and cannot be held: {found}"
     return None
+
+
+def find_config_fault( facts, folders, host ):
+    """
+    Return why the settings folder cannot be held read-only, in words, or None.
+
+    Requires:
+        - folders is `list_writable_folders( facts )`.
+
+    Ensures:
+        - Where the box writes `~/.gemini/config/projects`, all else inside `~/.gemini/config` is judged as a protected
+          folder is (`find_content_fault`): a link at any depth, a broken one too, a file with a second name, or a folder
+          that cannot be read. `projects` is not read.
+        - A box that does not write `projects` there gets None: its folders are not judged.
+    """
+    config   = normalize_path( os.path.join( facts.home, CONFIG_FOLDER ) )
+    projects = os.path.join( config, CONFIG_WRITABLE )
+    if projects not in folders: return None
+    return find_content_fault( config, host, skip=( projects, ) )
 
 
 def find_machine_wide_holds( facts, folders, host ):
@@ -451,6 +478,8 @@ def build_box_options( facts, host ):
     if branches: options += [ "--ro-bind", branches, branches, "--tmpfs", replacements, "--remount-ro", replacements ]   # the folder, not a file: a mount point is not renamed, and git renames only inside it
     for place in find_rendered_holds( facts, host ): options += [ "--ro-bind", place, place ]   # after the worktree, which holds them: the later option wins
     for path in find_machine_wide_holds( facts, folders, host ): options += [ "--ro-bind", path, path ]   # after its folder, which is writable: the later option wins
+    fault = find_config_fault( facts, folders, host )                      # after the hook file, which keeps its own texts
+    if fault: raise BoxRefused( fault )
     files, hidden = list_hidden_paths( facts, host )
     for path in files:  options += [ "--ro-bind", "/dev/null", path ]      # a read-only bind has no access to devices: the file cannot be opened
     for path in hidden: options += [ "--tmpfs", path ]
