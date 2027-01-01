@@ -298,16 +298,16 @@ def test_a_refused_render_fails_the_spawn_before_any_command( tmp_path ):
 
 @pytest.mark.parametrize( "kind", [ "link", "file" ] )
 @pytest.mark.parametrize( "setting", [ True, False ] )
-def test_a_link_or_a_file_at_the_engines_projects_folder_fails_the_spawn_before_any_command( tmp_path, kind, setting ):
-    """Ensures: `protected_folder_refused` with the box on and off, no command run, no box asked."""
+def test_a_link_or_a_file_at_the_engines_projects_folder_fails_no_spawn_of_the_kernels( tmp_path, kind, setting ):
+    """Ensures: the setup command runs, box on and off; the box judges the name."""
     kit      = build_kit( tmp_path, commands=[ "touch ran.txt" ], box=wrap if setting else None )
     projects = Path( kit.host.home ) / ".gemini" / "config" / "projects"
     projects.parent.mkdir( parents=True, exist_ok=True )
     if kind == "link": projects.symlink_to( tmp_path )
     else: projects.write_text( "" )
     row, _ = spawn( kit )
-    assert row.spawn == { "status": "failed", "reason": "protected_folder_refused" }
-    assert not ( kit.tree / "ran.txt" ).exists() and kit.boxes == 0 and kit.launches == 0
+    assert row.spawn == { "status": "spawned" } and ( kit.tree / "ran.txt" ).exists()
+    assert projects.is_symlink() == ( kind == "link" )
 
 
 # ---------------------------------------------------------------- the commands off the event loop

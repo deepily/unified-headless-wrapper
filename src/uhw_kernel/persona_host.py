@@ -902,7 +902,7 @@ class PersonaHost:
             - the machine-wide hook file and the engine's projects folder are made, by `make_hook_file_before_launch`: the box needs both
 
         Raises:
-            - LaunchRefused (`protected_folder_refused`) as `render_worktree` and `make_hook_file_before_launch` refuse
+            - LaunchRefused (`protected_folder_refused`) as `render_worktree` refuses
         """
         os.makedirs( self.get_persona_directory( row.persona_id ), exist_ok=True )
         self.make_hook_file_before_launch()
@@ -1514,7 +1514,7 @@ class PersonaHost:
 
         Raises:
             - LaunchRefused (`configuration`) from `check_launch_project`, before anything is built or written
-            - LaunchRefused (`protected_folder_refused`) when the worktree is not one the kernel renders into, or as `make_hook_file_before_launch` refuses
+            - LaunchRefused (`protected_folder_refused`) when the worktree is not one the kernel renders into
         """
         if found is None: found = self.check_launch_project( row )      # a spawn hands its one read on
         if found is not None: launch_context = replace( launch_context, source=self.build_pinned_source( row, *found ) )
@@ -1554,11 +1554,9 @@ class PersonaHost:
             - a record that cannot be written leaves one line on standard error
 
         Raises:
-            - LaunchRefused (`protected_folder_refused`) when a link or a file has the projects folder's name
-            - otherwise nothing: the launch goes on, and the box refuses it where it must
+            - nothing: the launch goes on, and the box refuses it where it must
         """
-        try: fault = make_shared_hook_file( self.home )
-        except RenderRefused as refusal: raise LaunchRefused( PROTECTED_FOLDER_REFUSED, refusal ) from None
+        fault = make_shared_hook_file( self.home )
         if fault is None or self.hook_file_fault_told: return
         self.hook_file_fault_told = True
         try: self.write_kernel_record( "engine.hook_file_unusable", { "path": os.path.join( self.home, SHARED_HOOK_FILE ), "reason": fault } )

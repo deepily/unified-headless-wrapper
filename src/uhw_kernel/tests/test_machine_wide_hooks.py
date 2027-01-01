@@ -13,7 +13,6 @@ from types import SimpleNamespace
 import pytest
 
 from uhw_kernel import engine_account_host, launch, rendered_places
-from uhw_kernel.launch import PROTECTED_FOLDER_REFUSED, LaunchRefused
 from uhw_kernel.tests import vetted_file_guard
 from uhw_kernel.tests.test_launch import make_context, make_manifest, make_row
 from uhw_kernel.tests.test_launch_box import FakeAdmission, make_host
@@ -62,18 +61,18 @@ def test_a_config_and_projects_made_here_are_the_owners_alone_under_any_umask( t
 
 
 @pytest.mark.parametrize( "kind", [ "link", "dangling link", "file" ] )
-def test_a_link_or_a_file_at_the_projects_name_is_refused_and_stays( tmp_path, kind ):
-    """Ensures: the refusal names the path, and no link is followed."""
+def test_whatever_has_the_projects_name_stays_and_nothing_is_said( tmp_path, kind ):
+    """Ensures: no refusal, no link followed, and the hook file is made all the same."""
     projects, target = tmp_path / ".gemini" / "config" / "projects", tmp_path / "target"
     projects.parent.mkdir( parents=True )
     if kind == "file": projects.write_text( "mine" )
     else:
         if kind == "link": target.mkdir()
         projects.symlink_to( target )
-    with pytest.raises( rendered_places.RenderRefused ) as refusal: engine_account_host.make_shared_hook_file( str( tmp_path ) )
-    assert str( refusal.value ) == f"a protected folder contains a link and cannot be held: {projects}"
+    assert engine_account_host.make_shared_hook_file( str( tmp_path ) ) is None
     if kind == "file": assert projects.read_text() == "mine"
     else: assert os.readlink( projects ) == str( target ) and target.exists() == ( kind == "link" )
+    assert ( projects.parent / "hooks.json" ).read_text() == "{}"
 
 
 def test_a_linked_config_folder_gains_nothing_through_the_link( tmp_path ):
@@ -86,18 +85,14 @@ def test_a_linked_config_folder_gains_nothing_through_the_link( tmp_path ):
     assert os.listdir( target ) == [ "hooks.json" ]
 
 
-def test_a_launch_over_a_linked_projects_folder_is_refused_with_the_protected_folder_reason( tmp_path ):
-    """Ensures: the host's launch path gives `protected_folder_refused` and the path."""
+def test_a_launch_over_a_linked_projects_folder_goes_on( tmp_path ):
+    """Ensures: the host's step before a launch refuses nothing; the box judges the link."""
     host     = make_host( tmp_path, FakeAdmission( False ) )
     projects = os.path.join( host.home, ".gemini", "config", "projects" )
     os.makedirs( os.path.dirname( projects ) )
     os.symlink( tmp_path, projects )
-    row                       = make_row( tmp_path )
-    row                       = SimpleNamespace( persona_id=row.persona_id, sender_id=row.sender_id, workspace=row.workspace, conversation_id=None, trial=True )      # a trial has no project to read
-    host.build_persona_launch = launch.build_launch
-    with pytest.raises( LaunchRefused ) as refusal: host.build_launch_with_files( make_manifest(), row, make_context( tmp_path ) )
-    assert refusal.value.reason_word == PROTECTED_FOLDER_REFUSED and str( projects ) in str( refusal.value )
-    assert not os.path.exists( os.path.join( row.workspace, ".agents" ) )
+    host.make_hook_file_before_launch()
+    assert os.readlink( projects ) == str( tmp_path )
 
 
 @pytest.mark.parametrize( "text, fault", [ ( "mine", None ), ( "", "it is empty" ) ] )

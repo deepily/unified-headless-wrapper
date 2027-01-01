@@ -15,7 +15,7 @@ import time
 from dataclasses import dataclass
 
 from uhw_kernel.config.engine_account_settings import FILE_STORAGE_ENVIRONMENT, METER_READ_LIMIT_SECONDS
-from uhw_kernel.rendered_places import RenderRefused, write_whole_file
+from uhw_kernel.rendered_places import write_whole_file
 
 METER_COMMAND         = ( "agy", "-p", "/usage", "--output-format", "json" )
 MODELS_COMMAND        = ( "agy", "models" )
@@ -59,19 +59,16 @@ def make_shared_hook_file( home ):
         - returns None when a plain file that is not empty stands there, else the words for what is wrong
         - `<home>/.gemini/config/projects` is made when nothing has its name and `config` is no link; a folder there stays as it is
         - a `config` or `projects` made here is `0700`; one that stands keeps its mode
-        - a projects folder that cannot be made is not said: the box refuses the launch that needs it
+        - whatever has the projects folder's name already stays, and one that cannot be made is not said: the box judges both
 
     Raises:
-        - RenderRefused when a link or a file has the projects folder's name
-        - otherwise nothing: a hook file's failure is returned in words, and refuses no launch (not ruled, question 60)
+        - nothing: a hook file's failure is returned in words, and refuses no launch (not ruled, question 60)
     """
     path             = os.path.join( home, SHARED_HOOK_FILE )
     config, projects = os.path.join( home, CONFIG_FOLDER ), os.path.join( home, PROJECTS_FOLDER )
     with contextlib.suppress( OSError ):
         os.makedirs( config, TOKEN_FOLDER_MODE, exist_ok=True )
         if not os.path.islink( config ): os.mkdir( projects, TOKEN_FOLDER_MODE )       # never made through a link
-    if os.path.islink( projects ) or ( os.path.lexists( projects ) and not os.path.isdir( projects ) ):
-        raise RenderRefused( f"a protected folder contains a link and cannot be held: {projects}" )
     try:
         os.makedirs( os.path.dirname( path ), exist_ok=True )
         write_whole_file( path, NO_HOOKS, keep_existing=True )
