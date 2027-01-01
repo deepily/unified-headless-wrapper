@@ -1,0 +1,305 @@
+"""
+The re-spin handshake (AN1 to AN7): the ask, the wait, what queues, what cuts it, and what follows.
+"""
+import asyncio
+import hashlib
+import os
+import signal
+import time
+
+import pytest
+
+from uhw_kernel import persona_host
+from uhw_kernel.events import InboundMessage
+from uhw_kernel.kernel_service import ServiceContext, serve_kernel
+from uhw_kernel.session import Session
+from uhw_kernel.tests.test_inbox import make_voice
+from uhw_kernel.tests.test_kernel_service import build_fields, build_socket_directory, build_state
+from uhw_kernel.tests.test_persona_host import Kit, build_message, read_persona_records, run
+from uhw_kernel.tests.test_quota_connected import read_envelopes
+from uhw_kernel.tests.test_session import wait_until
+
+CARD = " was re-spun without a memento; it will start from the task store."
+
+
+def write_memento( row, persona_id=None, offset=5.0, body="Carry this.\n" ):
+    """Ensures: a root-slot record in the persona's worktree, its time `offset` seconds from now; returns ( path, bytes )."""
+    persona_id = persona_id or row.persona_id
+    path = os.path.join( row.workspace, f".claude-memento-x-{persona_id}.md" )
+    data = ( f"<!-- memento-record: persona=x persona_id={persona_id} written_at=2027-01-01T12:00:00-05:00 slot=root -->\n{body}" ).encode()
+    with open( path, "wb" ) as stream: stream.write( data )
+    os.utime( path, ( time.time() + offset, time.time() + offset ) )
+    return path, data
+
+
+def answer_requests( monkeypatch, answer ):
+    """Ensures: `answer( session, count )` runs once each memento request has been written; returns the blocks."""
+    asked, real = [], Session.write_request
+
+    async def write_request( session, block ):
+        """Ensures: the built write, then the stand-in persona's answer."""
+        written = await real( session, block )
+        asked.append( block )
+        answer( session, len( asked ) )
+        return written
+    monkeypatch.setattr( Session, "write_request", write_request )
+    return asked
+
+
+def hang( monkeypatch ):
+    """Ensures: the fake engine's turn for a request never ends."""
+    monkeypatch.setattr( persona_host, "RESPIN_REQUEST", "busy-text " + persona_host.RESPIN_REQUEST )
+
+
+def respin( tmp_path, monkeypatch, during=None, answer=None, timeout=5, **respin_facts ):
+    """
+    Spawn a persona, re-spin it, and return what happened.
+
+    Ensures:
+        - `answer( kit, persona_id, session, count )` is the persona's answer to each request
+        - `during( kit, persona_id, session )` is awaited once the first request is written
+        - returns ( kit, persona_id, asked, envelopes written after the spawn )
+    """
+    kit = Kit( tmp_path, first_turn=True )
+    kit.host.state.values[ persona_host.RESPIN_TIMEOUT_SETTING ] = timeout
+    found = {}
+
+    async def go():
+        """Ensures: one spawn and one re-spin."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            session = kit.host.sessions[ persona_id ]
+            asked   = answer_requests( monkeypatch, lambda s, count: answer and answer( kit, persona_id, s, count ) )
+            before  = len( read_envelopes( kit, persona_id ) )
+            task    = asyncio.ensure_future( kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator", **respin_facts ) )
+            if during:
+                await wait_until( lambda: asked )
+                await during( kit, persona_id, session, client )
+            await asyncio.wait_for( task, 20 )
+            await kit.finish()
+            found.update( persona_id=persona_id, asked=asked, written=read_envelopes( kit, persona_id )[ before: ], row=kit.registry.get_row( persona_id ), state=kit.registry.get_row( persona_id ).state )
+            await kit.stop_all()
+    run( go() )
+    return kit, found
+
+
+def records( kit, found, kind ):
+    """Ensures: the data of the persona's records of one kind."""
+    return [ record.get( "data", record ) for record in read_persona_records( kit, found[ "persona_id" ], kind ) ]
+
+
+def cards( kit ):
+    """Ensures: the messages of the cards posted."""
+    return [ card[ "message" ] for card in kit.cards ]
+
+
+def test_a_found_record_ends_the_wait_and_starts_the_next_conversation( tmp_path, monkeypatch ):
+    """Ensures: one ask, the record named and hashed, copied byte for byte, and inlined."""
+    made = {}
+    def answer( kit, persona_id, session, count ):
+        """Ensures: the persona writes its memento."""
+        made[ "path" ], made[ "data" ] = write_memento( kit.registry.get_row( persona_id ), body="Carry this.\r\n" )
+    kit, found = respin( tmp_path, monkeypatch, answer=answer )
+
+    assert len( found[ "asked" ] ) == 1
+    block = found[ "asked" ][ 0 ]
+    assert " respin]\n" in block and "memento_io.py write --slot root" in block and "kernel re-spin " in block
+    assert str( kit.host.home ) + "/.lupin/planning-is-prompting/workflow/scripts/memento_io.py" in block
+    [ requested ] = records( kit, found, "respin.requested" )
+    assert requested[ "trigger" ] == "operator" and requested[ "attempt" ] == 1 and requested[ "request_id" ] in block
+    [ got ] = records( kit, found, "respin.rehydrated" )
+    assert got[ "record_path" ] == made[ "path" ] and got[ "record_sha256" ] == hashlib.sha256( made[ "data" ] ).hexdigest()
+    [ mirrored ] = [ path for path in ( tmp_path / "home" / ".lupin" / "mementos" ).rglob( f"*-{found[ 'persona_id' ]}.md" ) ]
+    assert mirrored.read_bytes() == made[ "data" ] and mirrored.stat().st_mtime == os.stat( made[ "path" ] ).st_mtime
+    assert "# Prior context" in found[ "written" ][ -1 ] and cards( kit ) == []
+    assert found[ "state" ] in ( "idle", "busy" )
+
+
+def test_the_second_ask_is_made_and_its_record_taken( tmp_path, monkeypatch ):
+    """Ensures: attempts 1 and 2 each write their record."""
+    def answer( kit, persona_id, session, count ):
+        """Ensures: nothing the first time."""
+        if count == 2: write_memento( kit.registry.get_row( persona_id ) )
+    kit, found = respin( tmp_path, monkeypatch, answer=answer )
+    assert [ data[ "attempt" ] for data in records( kit, found, "respin.requested" ) ] == [ 1, 2 ]
+    assert len( records( kit, found, "respin.rehydrated" ) ) == 1
+
+
+@pytest.mark.parametrize( "offset, persona_id", [ ( -60.0, None ), ( 5.0, "0000ffff" ) ] )
+def test_an_old_record_or_another_personas_is_not_taken_and_the_start_is_cold( tmp_path, monkeypatch, offset, persona_id ):
+    """Ensures: two asks, `no_record`, the card's sentence, and no memento in the first turn."""
+    def answer( kit, own, session, count ):
+        """Ensures: a record that does not count."""
+        write_memento( kit.registry.get_row( own ), persona_id=persona_id, offset=offset )
+    kit, found = respin( tmp_path, monkeypatch, answer=answer )
+    assert len( found[ "asked" ] ) == 2
+    assert [ data[ "reason" ] for data in records( kit, found, "respin.without_memento" ) ] == [ "no_record" ]
+    assert [ message for message in cards( kit ) if message.endswith( CARD ) ]
+    assert " first turn]" in found[ "written" ][ -1 ] and "# Prior context" not in found[ "written" ][ -1 ]
+
+
+@pytest.mark.parametrize( "written", [ False, True ] )
+def test_an_ask_that_runs_to_its_limit_gets_no_second_one_after_one_last_look( tmp_path, monkeypatch, written ):
+    """Ensures: `timeout` without a record; with one written meanwhile, it is taken."""
+    hang( monkeypatch )
+    def answer( kit, persona_id, session, count ):
+        """Ensures: a record, or none, and a turn that goes on."""
+        if written: write_memento( kit.registry.get_row( persona_id ) )
+    kit, found = respin( tmp_path, monkeypatch, answer=answer, timeout=0.5 )
+    assert len( found[ "asked" ] ) == 1
+    assert [ data[ "reason" ] for data in records( kit, found, "respin.without_memento" ) ] == ( [] if written else [ "timeout" ] )
+    assert len( records( kit, found, "respin.rehydrated" ) ) == int( written )
+
+
+def test_messages_queue_urgent_ones_too_and_the_row_reads_respinning( tmp_path, monkeypatch ):
+    """Ensures: the memento's turn is not cut; the new process reads the urgent message ahead of the earlier one."""
+    hang( monkeypatch )
+    seen = {}
+    async def during( kit, persona_id, session, client ):
+        """Ensures: an earlier plain message, then an urgent one."""
+        row = lambda: kit.registry.get_row( persona_id )
+        await kit.host.deliver( row(), InboundMessage( persona_id, "n-plain", "voice", "web", "plain words", False, 1764608500.0 ) )
+        await kit.host.deliver( row(), InboundMessage( persona_id, "n-urgent", "voice", "web", "urgent words", True, 1764608501.0 ) )
+        seen.update( state=row().state, session=session.state.value, queue=len( session.collaborators.inbox.queue ) )
+        seen[ "automatic" ] = kit.host.request_automatic_respin( persona_id, "pressure" )
+        await kit.host.begin_respin( row(), "operator" )                       # a second re-spin is dropped
+        kit.host.end_handshake( persona_id, persona_host.NOW )
+    kit, found = respin( tmp_path, monkeypatch, during=during )
+    assert seen == { "state": "respinning", "session": "busy", "queue": 2, "automatic": False }
+    assert len( found[ "asked" ] ) == 1 and len( records( kit, found, "respin.requested" ) ) == 1
+    first_new = found[ "written" ][ 1 ]
+    assert first_new.index( " first turn]" ) < first_new.index( "urgent words" ) < first_new.index( "plain words" )
+    assert records( kit, found, "session.interrupt" ) == [] and records( kit, found, "respin.without_memento" ) == []
+
+
+def test_the_request_is_written_alone( tmp_path, monkeypatch ):
+    """Ensures: what was queued waits for the new process."""
+    kit_box = {}
+    def answer( kit, persona_id, session, count ):
+        """Ensures: a record."""
+        write_memento( kit.registry.get_row( persona_id ) )
+    real = persona_host.PersonaHost.ask_for_memento
+
+    async def ask_for_memento( host, row, session, trigger ):
+        """Ensures: a message already queued when the ask begins."""
+        session.collaborators.inbox.requeue( [ make_voice( text="queued words" ) ] )
+        return await real( host, row, session, trigger )
+    monkeypatch.setattr( persona_host.PersonaHost, "ask_for_memento", ask_for_memento )
+    kit, found = respin( tmp_path, monkeypatch, answer=answer )
+    assert "queued words" not in found[ "written" ][ 0 ] and "queued words" in found[ "written" ][ 1 ]
+
+
+def test_the_operators_now_ends_the_wait_through_the_route( tmp_path, monkeypatch ):
+    """Ensures: 202 while `respinning`, one ask, no cold card; without `now` the refusal stands."""
+    hang( monkeypatch )
+    seen = {}
+    async def during( kit, persona_id, session, client ):
+        """Ensures: the route, first without `now`."""
+        plain = await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator" } )
+        forced = await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator", "now": True } )
+        seen.update( plain=plain.status_code, forced=forced.status_code )
+    kit, found = respin( tmp_path, monkeypatch, during=during, timeout=60 )
+    assert seen[ "plain" ] != 202 and seen[ "forced" ] == 202
+    assert len( found[ "asked" ] ) == 1 and records( kit, found, "respin.without_memento" ) == []
+
+
+def test_now_asks_for_nothing( tmp_path, monkeypatch ):
+    """Ensures: no request, one `respin.requested` with the trigger alone."""
+    kit, found = respin( tmp_path, monkeypatch, now=True )
+    assert found[ "asked" ] == [] and [ data[ "trigger" ] for data in records( kit, found, "respin.requested" ) ] == [ "operator" ]
+
+
+@pytest.mark.parametrize( "cause", [ "dismissal", "kernel_stop" ] )
+def test_a_dismissal_and_a_kernel_stop_end_the_wait_and_start_nothing( tmp_path, monkeypatch, cause ):
+    """Ensures: no new engine and nothing left waiting."""
+    hang( monkeypatch )
+    seen = {}
+    async def during( kit, persona_id, session, client ):
+        """Ensures: the cancel."""
+        seen[ "launches" ] = kit.launches
+        if cause == "dismissal":
+            await kit.host.begin_dismissal( kit.registry.get_row( persona_id ) )
+        else:
+            kit.host.cancel_handshakes()
+    kit, found = respin( tmp_path, monkeypatch, during=during, timeout=60 )
+    assert kit.launches == seen[ "launches" ] and kit.host.handshakes == {}
+    assert found[ "state" ] == ( "closed" if cause == "dismissal" else "respinning" )
+
+
+@pytest.mark.parametrize( "released_later", [ False, True ] )
+def test_the_kernels_own_stop_ends_a_waiting_handshake_and_starts_nothing( tmp_path, monkeypatch, released_later ):
+    """
+    Ensures: `serve_kernel` over the real host, stopped by SIGTERM during an ask, ends the re-spin with no new engine;
+    a re-spin released after that, as a drain's turn end releases one, starts nothing either.
+    """
+    hang( monkeypatch )
+    kit = Kit( tmp_path, first_turn=True )
+    kit.host.state.values[ persona_host.RESPIN_TIMEOUT_SETTING ] = 60
+
+    async def go():
+        """Ensures: one spawn, one re-spin waiting, one kernel stop."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+        asked  = answer_requests( monkeypatch, lambda session, count: None )
+        respin = asyncio.ensure_future( kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" ) )
+        await wait_until( lambda: asked )
+        launches = kit.launches
+        context  = ServiceContext( kit.registry, os.path.join( build_socket_directory(), "k.sock" ), str( tmp_path / "service-log" ), kit.store,
+                                   {}, { "reattach": {}, "resume_pending": [], "settled": [], "scope_ended": [] }, "2027-01-01T12:00:00-05:00" )
+        ready    = asyncio.Event()
+        service  = asyncio.create_task( serve_kernel( build_state(), build_fields(), context, str( tmp_path / "home" ), notify_ready=ready.set, host=kit.host ) )
+        waiting  = asyncio.create_task( ready.wait() )
+        await asyncio.wait( { waiting, service }, timeout=10, return_when=asyncio.FIRST_COMPLETED )
+        if service.done(): service.result()
+        assert ready.is_set()
+        os.kill( os.getpid(), signal.SIGTERM )
+        assert await asyncio.wait_for( service, 20 ) == "stop"
+        await asyncio.wait_for( respin, 5 )
+        if released_later: await asyncio.wait_for( kit.host.begin_respin( kit.registry.get_row( persona_id ), "pressure" ), 5 )
+        assert kit.launches == launches and kit.host.handshakes == {} and kit.host.sessions == {} and len( asked ) == 1
+        assert kit.registry.get_row( persona_id ).state == "respinning"
+    run( go() )
+
+
+def test_a_failed_copy_is_told_and_the_respin_goes_on( tmp_path, monkeypatch ):
+    """Ensures: `respin.mirror_failed`, a card, and the new conversation with the record."""
+    def refuse( *facts ):
+        """Ensures: the disk is full."""
+        raise OSError( 28, "No space left on device" )
+    monkeypatch.setattr( persona_host, "write_mirror_record", refuse )
+    def answer( kit, persona_id, session, count ):
+        """Ensures: a record."""
+        write_memento( kit.registry.get_row( persona_id ) )
+    kit, found = respin( tmp_path, monkeypatch, answer=answer )
+    assert [ data[ "reason" ] for data in records( kit, found, "respin.mirror_failed" ) ] == [ "No space left on device" ]
+    assert [ message for message in cards( kit ) if "could not be copied" in message ]
+    assert "# Prior context" in found[ "written" ][ -1 ]
+
+
+def test_the_kernel_respins_by_itself_once_in_an_hour( tmp_path ):
+    """Ensures: the second request inside the hour is declined, one after it taken."""
+    kit = Kit( tmp_path )
+    now = [ 1000.0 ]
+    kit.host.clock = type( "Clock", (), { "time": lambda self: now[ 0 ] } )()
+    calls = []
+
+    async def begin_respin( row, trigger, **facts ):
+        """Ensures: the call is noted."""
+        calls.append( ( trigger, facts ) )
+    kit.host.begin_respin = begin_respin
+
+    async def go():
+        """Ensures: three requests."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            taken = [ kit.host.request_automatic_respin( persona_id, "pressure" ) ]
+            taken.append( kit.host.request_automatic_respin( persona_id, "pressure" ) )
+            now[ 0 ] += persona_host.AUTOMATIC_RESPIN_SECONDS
+            taken.append( kit.host.request_automatic_respin( persona_id, "pressure" ) )
+            await asyncio.sleep( 0 )
+            await kit.stop_all()
+            return taken
+    assert run( go() ) == [ True, False, True ] and calls == [ ( "pressure", { "wait_for_turn_end": True } ) ] * 2

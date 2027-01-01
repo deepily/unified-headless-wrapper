@@ -6,10 +6,13 @@ A persona can write its own worktree, and the kernel is in no box. So a record i
 It is read only when it is a plain file with one name. This strict read is not ruled yet (question 63).
 A record has no size limit (detail 394).
 The text, and so its digest, and the time come from the one open file.
+The kernel's one write here is its copy of a re-spin's record into the mirror.
 This module uses the standard library, `file_reading` and `rendered_places`.
 """
+import contextlib
 import os
 import re
+import secrets
 from dataclasses import dataclass, replace
 
 from uhw_kernel.file_reading import NotPlainFile, read_plain_text
@@ -203,3 +206,35 @@ def find_memento_record( workspace, mirror, persona_id, slug, seed, home ):
     for match, records in ( ( ID, by_id ), ( SLUG, by_slug ) ):
         if records: return replace( max( records, key=lambda record: record.modified_at ), match=match )     # `max` keeps the first of equals
     return None
+
+
+def write_mirror_record( folder, name, data, modified_at ):
+    """
+    Write a record's bytes into a folder of the mirror, whole, keeping its time.
+
+    Requires:
+        - folder is the repository's folder of the mirror; name is one part of a path; data and modified_at are the record's.
+
+    Ensures:
+        - The folder is made when absent, and is never a link.
+        - The file is written under a new random name and renamed over `name`, so a link at `name` is replaced, not followed.
+        - It holds `data` byte for byte, with `modified_at` as its modification time.
+
+    Raises:
+        - OSError when it cannot be written; no temporary file is left
+    """
+    os.makedirs( folder, exist_ok=True )
+    descriptor = os.open( folder, FOLDER_FLAGS )
+    try:
+        temporary = f".{secrets.token_hex( 8 )}.tmp"
+        written   = os.open( temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=descriptor )
+        try:
+            with open( written, "wb" ) as stream:
+                stream.write( data )
+                stream.flush()
+                os.utime( stream.fileno(), ( modified_at, modified_at ) )
+            os.rename( temporary, name, src_dir_fd=descriptor, dst_dir_fd=descriptor )
+        except BaseException:
+            with contextlib.suppress( OSError ): os.unlink( temporary, dir_fd=descriptor )
+            raise
+    finally: os.close( descriptor )

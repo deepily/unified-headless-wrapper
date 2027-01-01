@@ -610,7 +610,7 @@ def build_services( state, fields, context, write_kernel_record, host, state_nam
         registry=context.registry, sessions=host.sessions, reader=state.admission_reader,
         write_kernel_record=write_kernel_record, write_persona_record=host.write_persona_record,
         resolve_requests=host.resolve_requests, provision=host.provision, begin_dismissal=host.begin_dismissal,
-        begin_respin=host.begin_respin, has_room_to_wake=host.has_room_to_wake, deliver=host.deliver, describe_status=figures,
+        begin_respin=host.begin_respin, end_respin_wait=lambda persona_id: host.end_handshake( persona_id, "now" ), has_room_to_wake=host.has_room_to_wake, deliver=host.deliver, describe_status=figures,
         interrupt_hold_seconds=int( state.values[ "kernel interrupt hold seconds" ] ), idempotency_minutes=int( state.values[ "kernel idempotency minutes" ] ),
         build_capacity=host.build_capacity, build_quota=host.build_quota, read_settings=host.read_settings, jobs=jobs,
         every_safeguard_required=requires_every_safeguard( state.values[ "kernel host class" ] ), gate_rules=gate_rules, settle_gate=settle_gate,
@@ -810,6 +810,7 @@ async def serve_kernel( state, fields, context, home, notify_ready=None, host=No
     write( "kernel.stopping", { "reason": reason, "running": running, "busy": busy } )
     await host.close_sockets()                                  # the stop's first act: a frame now waits in Lupin and starts no session
     await host.cancel_setups()                                  # a setup command is killed, not waited for, and lets go of its persona's lock
+    host.cancel_handshakes()                                    # no re-spin waits out its memento through a stop
     await host.cancel_trials()                                  # a running trial or probe stores nothing and frees its engine's lock before the sessions stop
     for helper in helpers: await helper
     await jobs.wait_for_forced_runs()                           # a forced run's `job.finished` is written before the log closes
