@@ -15,6 +15,7 @@ from uhw_trust_gate.tests import test_box_held_names as held, test_box_line
 
 ROOT_LINK = "the main checkout or the home folder is a link or lies below one: "
 WORK_LINK = "a work folder of the main checkout's .git is a link: "
+DEEPER    = "a machine-wide hook file is not directly inside a writable folder and cannot be held: "
 FOLDERS   = ( "objects", "refs", "logs", "worktrees" )
 
 
@@ -51,6 +52,38 @@ class LinkedRootTest( held.RefusalCase ):
             - AssertionError when the launch is not refused, or is refused with another text
         """
         self.assert_refused( ROOT_LINK + "/srv", held.build_facts(), held.build_host( links=( held.MAIN, "/srv", "/home" ) ) )
+
+    def test_a_linked_main_checkout_written_with_a_trailing_slash( self ):
+        """
+        Assert that a trailing slash does not hide a linked main checkout.
+
+        Requires:
+            - the fake host holds the accepted folders and the link
+
+        Ensures:
+            - returns when the text names the link
+
+        Raises:
+            - AssertionError when the launch is not refused, or is refused with another text
+        """
+        facts = BoxFacts( held.OWN, held.MAIN + "/", held.STATE, held.HOME, "" )
+        self.assert_refused( ROOT_LINK + held.MAIN, facts, held.build_host( links=( held.MAIN, ) ) )
+
+    def test_of_two_linked_folders_above_one_path_the_upper_is_named( self ):
+        """
+        Assert that the link nearest the root is the one named.
+
+        Requires:
+            - the fake host holds the accepted folders and the links
+
+        Ensures:
+            - returns when the text names `/deep`
+
+        Raises:
+            - AssertionError when the launch is not refused, or is refused with another text
+        """
+        facts = BoxFacts( held.OWN, "/deep/er/main", held.STATE, held.HOME, "" )
+        self.assert_refused( ROOT_LINK + "/deep", facts, held.build_host( links=( "/deep", "/deep/er" ) ) )
 
     def test_the_link_is_refused_before_any_comparison_of_paths( self ):
         """
@@ -103,6 +136,23 @@ class UnheldHookFileTest( held.RefusalCase ):
         """
         host = held.build_host( files=( held.HOOKS, ), twice=( held.HOOKS, ) )
         self.assert_refused( held.TWICE + held.HOOKS, held.build_facts(), host )
+
+    def test_too_deep_is_named_before_the_second_name( self ):
+        """
+        Assert that a hook file deeper inside a writable folder keeps that text though it has two names.
+
+        Requires:
+            - the fake host holds the accepted folders and the hook file
+
+        Ensures:
+            - returns when the text is that of a file too deep
+
+        Raises:
+            - AssertionError when the launch is not refused, or is refused with another text
+        """
+        facts = held.build_facts( shared_folders=( "/home/x/.gemini", ) )
+        host  = held.build_host( files=( held.HOOKS, ), folders=( "/home/x/.gemini", ), twice=( held.HOOKS, ) )
+        self.assert_refused( DEEPER + held.HOOKS, facts, host )
 
     def test_one_name_or_no_file_still_launches( self ):
         """
