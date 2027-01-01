@@ -50,9 +50,9 @@ Added on Rick's card for the box's second part, and not in the reference:
 - Inside the main checkout's `.git`, `worktrees` is read-only but for the worktree's own entry: `find_own_git_entry`,
   through `Host.read_text`. The entry is named in the worktree's `.git` file. It is believed only where it lies directly
   inside `.git/worktrees`, is a folder and no link, and its `gitdir` file names this worktree back.
-  Where it is not believed, the launch is refused: `find_writable_fault`, judged last, so every other refusal keeps its
-  text and its order. The main checkout as the worktree is refused too (Rick). Nothing else in `worktrees` is
-  ever writable.
+  Where it is not believed, the launch is refused: `find_writable_fault`, judged last in the writable list. The refusals
+  of the git holds, the protected folders, the hook file and the settings folder come after it. The main checkout as
+  the worktree is refused too (Rick). Nothing else in `worktrees` is ever writable.
 
 Added for a path of two slashes, which Linux reads as one, and not in the reference:
 - Every path is normalised by the contract's `normalize_path`.
@@ -313,7 +313,8 @@ def find_writable_fault( facts, folders, host ):
         - So is a folder of the list inside the home folder's `.gemini/config`, whichever field names it. The text calls
           each a shared folder. `projects` and a folder inside it are not: `list_writable_folders` names it for `config`.
         - So is a worktree whose own git entry cannot be confirmed (`find_own_git_entry` finds none), the main checkout
-          given as the worktree included. It is judged last, after the work folders of `.git`.
+          given as the worktree included. It is judged last in this list, after the work folders of `.git`. The refusals
+          of the git holds, the protected folders, the hook file and the settings folder come after it.
     """
     home = normalize_path( facts.home )
     for folder in folders:
@@ -545,8 +546,8 @@ def build_box_options( facts, host ):
           option of its own: no writable folder is its folder, so the read-only root holds it.
 
     Raises:
-        - BoxRefused when a writable folder cannot be bound, or the worktree's git entry cannot be confirmed (`find_writable_fault`), when the folder of branches or
-          of replacements cannot be held (`find_git_holds`), when a rendered place cannot be held
+        - BoxRefused when a writable folder cannot be bound, or the worktree's git entry cannot be confirmed
+          (`find_writable_fault`), when the folder of branches or of replacements cannot be held (`find_git_holds`), when a rendered place cannot be held
           (`find_rendered_holds`), when a machine-wide hook file cannot be held (`find_machine_wide_holds`), or when
           a name to hide, or a folder above one, is a link.
         - OSError when `~/.lupin` cannot be listed (`list_hidden_paths`).
@@ -614,8 +615,8 @@ def build_boxed_line( engine_line, facts, host=None ):
 
     Raises:
         - BoxRefused when the engine's line is empty, when bubblewrap is not on the host, when a writable folder
-          cannot be bound or holds the worktree, when the worktree's git entry cannot be confirmed, when the folder of branches or of replacements cannot be held, when a
-          place the kernel rendered or a machine-wide hook file cannot be held, or when a name to hide, or a folder
+          cannot be bound or holds the worktree, when the worktree's git entry cannot be confirmed, when the folder
+          of branches or of replacements cannot be held, when a place the kernel rendered or a machine-wide hook file cannot be held, or when a name to hide, or a folder
           above one, is a link.
         - OSError when `~/.lupin` cannot be listed (`list_hidden_paths`).
     """
