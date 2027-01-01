@@ -4,7 +4,7 @@ pin_algorithm: py3.13.xd4331a
 pins:
   - unified-headless-wrapper-builder:uhw_kernel.rendered_places.RenderRefused@812913cb75
   - unified-headless-wrapper-builder:uhw_kernel.rendered_places.list_rendered_places@a146bf1cd9
-  - unified-headless-wrapper-builder:uhw_kernel.rendered_places.write_whole_file@e0b9a51095
+  - unified-headless-wrapper-builder:uhw_kernel.rendered_places.write_whole_file@2b57c18e58
   - unified-headless-wrapper-builder:uhw_kernel.rendered_places.read_entry@ab188c1da1
   - unified-headless-wrapper-builder:uhw_kernel.rendered_places.find_kind_words@e3c9bbe910
   - unified-headless-wrapper-builder:uhw_kernel.rendered_places.read_plain_text@c87b590bba
@@ -19,8 +19,8 @@ pins:
 `uhw_kernel.rendered_places` writes the kernel's files into a persona's worktree and reads its mandates. The places are `.agents`, `AGENTS.md`, `.agent`, `_agents` and `_agent`, and the tool gate holds them. See [[uhw-kernel-launch]] for the caller.
 
 - `list_rendered_places` returns those five paths inside one worktree. It reads no file.
-- `write_whole_file` writes a new temporary file with a random name and renames it over the target. A link at the target is replaced, and a failed write removes the temporary file.
-- With `keep_existing` it links the temporary file to the name instead. Nothing there is replaced or followed, and a taken name raises `FileExistsError`.
+- `write_whole_file` writes a file whole. Without `keep_existing` it writes a temporary file with a random name and renames it over the target, replacing a link there. A failed write removes that file.
+- With `keep_existing` it writes a file with no name (`O_TMPFILE`) and then links it to the name, so the file never has two. Nothing there is replaced or followed, a taken name raises `FileExistsError`, and a filesystem without unnamed files raises `OSError`.
 - The inbox ledger, the job runs, the manifest, the engine settings, the launch files and the machine-wide hook file of [[uhw-kernel-engine-account-host]] are written with it.
 - `render_worktree` looks at every folder and file that stands already before it writes or makes anything. It opens folders without following a link and works through those open folders.
 - It leaves `.agent`, `_agents` and `_agent` existing and empty, and writes each file whole. A folder moved or replaced during the writes, or a kept folder filled, refuses the launch.
