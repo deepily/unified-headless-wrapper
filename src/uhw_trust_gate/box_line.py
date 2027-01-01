@@ -189,7 +189,12 @@ def find_git_holds( facts, host ):
 
 
 def find_writable_fault( facts, folders, host ):
-    """Return why the writable list cannot be bound, in words, or None."""
+    """
+    Return why the writable list cannot be bound, in words, or None.
+
+    Ensures:
+        - A writable folder that is a link, or lies below one, is such a reason, found before any paths are compared.
+    """
     home = os.path.normpath( facts.home )
     for folder in folders:
         if not os.path.isabs( folder ):                             return f"a writable folder is not absolute: {folder}"
