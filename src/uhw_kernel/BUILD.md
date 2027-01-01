@@ -2,12 +2,28 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
-## 2027-01-01 13:20 · The gate repairs live with Mr. Radio's box; sections AK, AL and AM's first part merged; the pin is Rick's next step (no gate named)
+## 2027-01-01 13:16 · The handshake does not pass its first review; four faults in repair, two questions (no gate named)
+
+**Section AN at `158a400`** (author Rio) is not a pass (reviewer Chloé): the ordinary handshake works as ruled, and four cases beside it do not.
+- An interrupted turn never wakes the wait for the memento, so a re-spin can wait for good.
+- A launch that fails after the old engine is stopped loses the messages queued meanwhile.
+- A second re-spin from an engine upgrade is not dropped in the moment before the new process runs.
+- The two records about the mirror's file are missing from the log's catalogue, so `lupin log` shows neither.
+
+All four are in repair. Nothing of section AN is merged.
+
+**Owed to planning.**
+- (74) **The default of `pressure.action`.** The context spec (row 4) says `respin`; detail 395 and the plan say it stays `advise`. With `respin`, a persona with no setting is re-spun by the kernel itself. Built until the answer: `advise`.
+- (75) **`now` during a wait.** AN4 has the kernel look for a memento all the same, so the persona may start from an older record, and no card says so. The amendment, part 3(a), says that a re-spin without a new record takes none. Built: as AN4 says.
+
+**Rows.** None closed. **Gates.** None.
+
+## 2027-01-01 13:12 · The gate repairs live with Mr. Radio's box; sections AK, AL and AM's first part merged; the pin is Rick's next step (no gate named)
 
 **1. Live: `8646aea`,** the three repairs and Mr. Radio's box. The service restarted at 13:09 and reports ready; no persona was running. Mr. Radio read the deployed rules: five commands with two slashes are refused like their one-slash forms, and five ordinary ones pass. No persona was launched for it.
 **2. Merged at `83db101`, not live: sections AK, AL and AM's first part** (`6ac1ba0`). Its kernel and trust gate code is the same as `917e56f`, on which 4,285 unit tests passed (entry below). The docstring and naming tests pass on the merge itself. **The test VM tier has not run on it.** It needs the pin and a gap.
 **3. Until the pin, every launch is refused** once the service restarts on this code. The registry goes to schema 7 at that restart.
-**4. The pin, for Rick.** This replaces the lines in the entry of 12:04, which name an older commit. Both were tried at 13:12 under a throwaway home and printed `pinned 01723a62a63aa2995fce5dcf7816b4654d965eb8`:
+**4. The pin, for Rick.** This replaces the lines in the entry of 12:04, which name an older commit. Both were tried at about 13:11 under a throwaway home and printed `pinned 01723a62a63aa2995fce5dcf7816b4654d965eb8`:
 
 ```bash
 git clone https://github.com/deepily/planning-is-prompting ~/.lupin/planning-is-prompting
