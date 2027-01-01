@@ -301,3 +301,142 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.fr
 RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.free_scope_before_launch_of :: DISTINCT it frees a persona's scope off the loop before a launch and records it, on a host that makes scopes :: reuse-receipt: ec51e69619209fcf :: search: rs-19e4e0c714
 REUSE-OUTCOME ec51e69619209fcf :: rs-19e4e0c714 :: WROTE_NEW runs free_scope_before_launch in a thread and writes the record :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `persona_host.PersonaHost.get_crash_guard`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_crash_guard :: rs-540b4fad19 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.CrashGuard :: RELATED :: the type
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_crash_guard :: rs-540b4fad19 :: unified-headless-wrapper-builder:uhw_kernel.__main__.RuntimeSettings.build_crash_guard :: RELATED :: builds the guard it keeps
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_crash_guard :: rs-540b4fad19 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.CrashGuard.__init__ :: UNRELATED :: does not keep the host's crash guard
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_crash_guard :: rs-540b4fad19 :: unified-headless-wrapper-builder:uhw_kernel.session.Session :: UNRELATED :: does not keep the host's crash guard
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_crash_guard :: rs-540b4fad19 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost :: UNRELATED :: does not keep the host's crash guard
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_crash_guard :: rs-540b4fad19 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.record_undelivered :: UNRELATED :: does not keep the host's crash guard
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_crash_guard :: rs-540b4fad19 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not keep the host's crash guard
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_crash_guard :: rs-540b4fad19 :: unified-headless-wrapper-builder:uhw_kernel.__main__.map_runtime_settings :: UNRELATED :: does not keep the host's crash guard
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_crash_guard :: rs-540b4fad19 :: unified-headless-wrapper-builder:uhw_kernel.__main__.run_start_checks :: UNRELATED :: does not keep the host's crash guard
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_crash_guard :: rs-540b4fad19 :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.apply_overage_setting :: UNRELATED :: does not keep the host's crash guard
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_crash_guard :: DISTINCT it keeps the one guard, built on first use from the runtime settings :: reuse-receipt: 5c7d6e2560aab79f :: search: rs-540b4fad19
+REUSE-OUTCOME 5c7d6e2560aab79f :: rs-540b4fad19 :: WROTE_NEW returns the same CrashGuard each time :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.get_manifest`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: rs-b4d024fcf5 :: unified-headless-wrapper-builder:uhw_kernel.manifest.load_manifest :: RELATED :: it calls this to load
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: rs-b4d024fcf5 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.wake_session :: UNRELATED :: does not keep a persona's manifest
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: rs-b4d024fcf5 :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object :: UNRELATED :: does not keep a persona's manifest
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: rs-b4d024fcf5 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.read_plain_text :: UNRELATED :: does not keep a persona's manifest
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: rs-b4d024fcf5 :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: UNRELATED :: does not keep a persona's manifest
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: rs-b4d024fcf5 :: unified-headless-wrapper-builder:uhw_kernel.manifest.Manifest :: UNRELATED :: does not keep a persona's manifest
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: rs-b4d024fcf5 :: unified-headless-wrapper-builder:uhw_kernel.manifest.fill_template :: UNRELATED :: does not keep a persona's manifest
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: rs-b4d024fcf5 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.provision :: UNRELATED :: does not keep a persona's manifest
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: rs-b4d024fcf5 :: unified-headless-wrapper-builder:uhw_kernel.manifest.get_persona_directory :: RELATED :: gives the directory it loads from
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: rs-b4d024fcf5 :: unified-headless-wrapper-builder:uhw_kernel.manifest.parse_manifest :: UNRELATED :: does not keep a persona's manifest
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: rs-b4d024fcf5 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: does not keep a persona's manifest
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: rs-b4d024fcf5 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: does not keep a persona's manifest
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: rs-b4d024fcf5 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_box :: UNRELATED :: does not keep a persona's manifest
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_manifest :: DISTINCT it loads and caches a persona's rendered manifest, None when unreadable, which no other function does :: reuse-receipt: 71eae10b8dadc2dd :: search: rs-b4d024fcf5
+REUSE-OUTCOME 71eae10b8dadc2dd :: rs-b4d024fcf5 :: WROTE_NEW returns the cached manifest :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.get_memento_verify_cadence`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence :: rs-4fa8cb5b7f :: unified-headless-wrapper-builder:uhw_kernel.jobs.Daily :: RELATED :: the type
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence :: rs-4fa8cb5b7f :: unified-headless-wrapper-builder:uhw_kernel.job_table.JobTable.describe_jobs :: UNRELATED :: does not give the memento verify cadence
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence :: rs-4fa8cb5b7f :: unified-headless-wrapper-builder:uhw_kernel.jobs.Scheduler.describe_jobs :: UNRELATED :: does not give the memento verify cadence
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence :: rs-4fa8cb5b7f :: unified-headless-wrapper-builder:uhw_kernel.jobs.build_default_jobs :: RELATED :: builds the same cadence for the job table's memento job
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence :: rs-4fa8cb5b7f :: unified-headless-wrapper-builder:uhw_kernel.jobs.Daily.describe_cadence :: UNRELATED :: does not give the memento verify cadence
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence :: rs-4fa8cb5b7f :: unified-headless-wrapper-builder:uhw_kernel.jobs.Scheduler :: UNRELATED :: does not give the memento verify cadence
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence :: rs-4fa8cb5b7f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost :: UNRELATED :: does not give the memento verify cadence
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence :: rs-4fa8cb5b7f :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.get :: UNRELATED :: does not give the memento verify cadence
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence :: rs-4fa8cb5b7f :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not give the memento verify cadence
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence :: rs-4fa8cb5b7f :: unified-headless-wrapper-builder:uhw_kernel.job_table.JobTable.__init__ :: UNRELATED :: does not give the memento verify cadence
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence :: rs-4fa8cb5b7f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_memento_verify :: UNRELATED :: does not give the memento verify cadence
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_memento_verify_cadence :: DISTINCT it builds the daily 03:30 cadence in the application's zone, which build_default_jobs writes inside its job list :: reuse-receipt: 84955055532a608c :: search: rs-4fa8cb5b7f
+REUSE-OUTCOME 84955055532a608c :: rs-4fa8cb5b7f :: WROTE_NEW returns a Daily cadence :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.get_pass_wait`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndSettings :: UNRELATED :: does not compute the pass's wait
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge :: UNRELATED :: does not compute the pass's wait
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_turn_end_pass :: RELATED :: its caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.build_turn_end_settings :: UNRELATED :: does not compute the pass's wait
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.turn_end.Hold :: UNRELATED :: does not compute the pass's wait
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_next_reset :: RELATED :: gives the reset time it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.turn_end.TurnEndState :: UNRELATED :: does not compute the pass's wait
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.turn_end.is_hold_live :: UNRELATED :: does not compute the pass's wait
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.MeterRead :: UNRELATED :: does not compute the pass's wait
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: UNRELATED :: does not compute the pass's wait
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not compute the pass's wait
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket._on_connected :: UNRELATED :: does not compute the pass's wait
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket._connect_and_listen :: UNRELATED :: does not compute the pass's wait
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSockets.count_sockets :: UNRELATED :: does not compute the pass's wait
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: rs-e9a183385c :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.init :: UNRELATED :: does not compute the pass's wait
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_pass_wait :: DISTINCT it computes the pass's wait from the recheck or meter interval and the next reset, which no other function does :: reuse-receipt: 5a7e3dc2bfe6dd90 :: search: rs-e9a183385c
+REUSE-OUTCOME 5a7e3dc2bfe6dd90 :: rs-e9a183385c :: WROTE_NEW returns the seconds to wait :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.get_quota_keeper`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: rs-dd70e2b581 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.EngineAccount :: UNRELATED :: does not build the host's quota keeper
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: rs-dd70e2b581 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.__init__ :: RELATED :: the class it constructs
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: rs-dd70e2b581 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost :: UNRELATED :: does not build the host's quota keeper
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: rs-dd70e2b581 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper :: RELATED :: the class it constructs
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: rs-dd70e2b581 :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.AccountMonitor :: UNRELATED :: does not build the host's quota keeper
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: rs-dd70e2b581 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_quota :: RELATED :: reads limits for admission from it
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: rs-dd70e2b581 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.restore_blocks :: UNRELATED :: does not build the host's quota keeper
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: rs-dd70e2b581 :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.AccountMonitor.__init__ :: UNRELATED :: does not build the host's quota keeper
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: rs-dd70e2b581 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: UNRELATED :: does not build the host's quota keeper
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: rs-dd70e2b581 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: does not build the host's quota keeper
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: rs-dd70e2b581 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.build_pool_blocked_card :: UNRELATED :: does not build the host's quota keeper
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: rs-dd70e2b581 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.group_waiting_reports :: UNRELATED :: does not build the host's quota keeper
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: rs-dd70e2b581 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_quota_pass :: UNRELATED :: does not build the host's quota keeper
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: DISTINCT it wires the one quota keeper to the host's writers on first use, which no other function does :: reuse-receipt: d0a20ef89edd1b04 :: search: rs-dd70e2b581
+REUSE-OUTCOME d0a20ef89edd1b04 :: rs-dd70e2b581 :: WROTE_NEW returns the keeper or None without a monitor :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.get_turn_end_judge`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge :: RELATED :: the class it constructs
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: UNRELATED :: does not build a persona's turn-end judge
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge.__init__ :: RELATED :: the class it constructs
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_settings :: UNRELATED :: does not build a persona's turn-end judge
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndSettings :: UNRELATED :: does not build a persona's turn-end judge
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.manifest.read_persona_setting :: UNRELATED :: does not build a persona's turn-end judge
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.get_setting_in_force :: UNRELATED :: does not build a persona's turn-end judge
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_turn_end :: UNRELATED :: does not build a persona's turn-end judge
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_owed_reader :: RELATED :: gives the owed reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.select_goal_line :: UNRELATED :: does not build a persona's turn-end judge
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not build a persona's turn-end judge
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: does not build a persona's turn-end judge
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: does not build a persona's turn-end judge
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: does not build a persona's turn-end judge
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: rs-067d3f9760 :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket._on_connected :: UNRELATED :: does not build a persona's turn-end judge
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_turn_end_judge :: DISTINCT it wires one turn-end judge per persona to the host's readers and writers, which no other function does :: reuse-receipt: 817807c5af7f718b :: search: rs-067d3f9760
+REUSE-OUTCOME 817807c5af7f718b :: rs-067d3f9760 :: WROTE_NEW returns the cached judge or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `persona_host.PersonaHost.get_vetted_path`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: rs-246e792165 :: unified-headless-wrapper-builder:uhw_kernel.vetting.find_vetted_engines_path :: RELATED :: it calls this and does the work there
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: rs-246e792165 :: unified-headless-wrapper-builder:uhw_kernel.manifest.get_persona_directory :: UNRELATED :: does not give the host's vetted path
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: rs-246e792165 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.get_kernel_directory :: UNRELATED :: does not give the host's vetted path
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: rs-246e792165 :: unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.parse_path :: UNRELATED :: does not give the host's vetted path
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: rs-246e792165 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost :: UNRELATED :: does not give the host's vetted path
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: rs-246e792165 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: RELATED :: reads the file at this path
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: rs-246e792165 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.find_state_folder :: UNRELATED :: does not give the host's vetted path
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: rs-246e792165 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_persona_directory :: UNRELATED :: does not give the host's vetted path
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: rs-246e792165 :: unified-headless-wrapper-builder:uhw_kernel.lupin_connection.read_key_file_path :: UNRELATED :: does not give the host's vetted path
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: rs-246e792165 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: does not give the host's vetted path
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: rs-246e792165 :: unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: UNRELATED :: does not give the host's vetted path
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: rs-246e792165 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service :: UNRELATED :: does not give the host's vetted path
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: rs-246e792165 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.read_evidence :: UNRELATED :: does not give the host's vetted path
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: DISTINCT it is the host's binding of its home to find_vetted_engines_path :: reuse-receipt: fcc91fb6bbe56796 :: search: rs-246e792165
+REUSE-OUTCOME fcc91fb6bbe56796 :: rs-246e792165 :: WROTE_NEW returns what that function gives for self.home :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
