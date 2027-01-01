@@ -41,8 +41,8 @@ Added on Rick's card for the box's second part, and not in the reference:
 - Where the box writes `projects` inside `~/.gemini/config`, all else there is judged as a protected folder is: a link at
   any depth, a file with a second name or a folder not read refuses the launch: `find_config_fault`, through
   `find_content_fault`, which takes `skip` for `projects`.
-- A shared folder that lies inside `~/.gemini/config` refuses the launch, `config` itself and `projects` excepted:
-  `find_writable_fault`.
+- A writable folder that lies inside `~/.gemini/config` refuses the launch, whichever field of the facts names it. Only
+  `config` itself and `projects` are excepted: `find_writable_fault`. The text calls each a shared folder, as ruled.
 
 - The tmux folder, `/tmp/tmux-<user number>`, joins the hidden folders, so it is seen empty: `list_hidden_paths`. It is
   hidden only where it exists at launch.
@@ -308,8 +308,8 @@ def find_writable_fault( facts, folders, host ):
         - So is a main checkout or a home folder that is a link or lies below one, found next. The main checkout is read
           first, and the link named is the one nearest the root.
         - So is a work folder of the main checkout's `.git` that is a link, whether or not it leads anywhere.
-        - So is a shared folder inside the home folder's `.gemini/config`. `config` itself and `config/projects`, and a
-          folder inside `projects`, are not: the list writes `projects` for them (`list_writable_folders`).
+        - So is a folder of the list inside the home folder's `.gemini/config`, whichever field names it. The text calls
+          each a shared folder. `projects` and a folder inside it are not: `list_writable_folders` names it for `config`.
     """
     home = normalize_path( facts.home )
     for folder in folders:
@@ -328,9 +328,8 @@ def find_writable_fault( facts, folders, host ):
         if is_under( normalize_path( facts.main_checkout ), folder ) or is_under( folder, normalize_path( facts.main_checkout ) ):
             return f"a shared folder holds the main checkout or lies inside it: {folder}"
     config = normalize_path( os.path.join( home, CONFIG_FOLDER ) )
-    for folder in facts.shared_folders:
-        folder = normalize_path( folder )
-        if is_under( folder, config ) and folder != config and not is_under( folder, os.path.join( config, CONFIG_WRITABLE ) ):
+    for folder in folders:                                          # every field's, the worktree too; `config` itself is listed as `projects`
+        if is_under( folder, config ) and not is_under( folder, os.path.join( config, CONFIG_WRITABLE ) ):
             return f"a shared folder lies inside the engine's settings folder: {folder}"
     worktree = normalize_path( facts.worktree )
     for folder in folders + [ TMP_FOLDER ]:
