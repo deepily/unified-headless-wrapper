@@ -14,7 +14,7 @@ from pathlib import Path
 from uhw_kernel import capacity, launch_environment, manifest as manifest_module, rendered_places
 from uhw_kernel.config.engine_account_settings import FILE_STORAGE_ENVIRONMENT
 from uhw_kernel.engines import jetski_family
-from uhw_kernel.settings_digest import compute_text_digest
+from uhw_kernel.settings_digest import compute_canonical_digest, compute_text_digest
 from uhw_kernel.skill_files import GLOBAL_MANDATES_PATH, SKILLS_PARTS, PinError, build_skill_files
 from uhw_kernel.shim.jetski_family_hook import render_hook_limit
 
@@ -142,6 +142,23 @@ class Launch:
     def boxed( self ):
         """Ensures: True when `command` holds the box's line."""
         return self.box is not None
+
+
+def compute_launch_digest( launch ):
+    """
+    Give the digest of a launch as built, which tells a held launch from a changed one.
+
+    Requires:
+        - launch has `command`, `environment` and `files`
+
+    Ensures:
+        - returns one digest of the command line (which holds the box's line), the environment and the launch files
+        - the kernel's own environment, the workspace and the box's function are not covered
+
+    Raises:
+        - TypeError when one of the three holds something JSON cannot write
+    """
+    return compute_canonical_digest( { "command": launch.command, "environment": launch.environment, "files": launch.files } )
 
 
 def build_format_rules_version():

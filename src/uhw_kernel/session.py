@@ -19,7 +19,7 @@ from uhw_kernel.context_window_lookup import ( MODEL_UNREPORTED, WINDOW_UNKNOWN,
 from uhw_kernel.engines import jetski_family as adapter
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.inbox import NO_TOOL, build_block
-from uhw_kernel.launch import HOOK_CHECK_FAILED, SETTINGS_UNREADABLE, LaunchRefused, build_format_rules_version
+from uhw_kernel.launch import HOOK_CHECK_FAILED, SETTINGS_UNREADABLE, LaunchRefused, build_format_rules_version, compute_launch_digest
 from uhw_kernel.persona_name import get_display_name
 from uhw_kernel.quota_keeper import BLOCKED_STATES, LOGIN_HOLD
 from uhw_kernel.turn_end import mark_idle_card_due
@@ -310,6 +310,8 @@ class Session:
         self.conversation_id   = identity.conversation_id
         self.launch_blocked    = set()             # the held launch's causes (REFUSED, SILENT, CRASH_LOOPING, quota, login, engine_vetting_failed, engine_vetting_unfinished); the engine starts only when empty
         self.crash_block_id    = None              # the queued crash block's identifier until a turn delivers it (H1)
+        self.held_engine_version = None            # with a refused or silent hold: the engine's version at that launch (AO1)
+        self.held_launch_digest  = None            # and the digest of that launch as it was built; both in memory only
         self.resume_reason     = identity.resume_reason   # written as `session.resumed` at the next resumed opening frame, then None (G3)
         self.stopping          = False
         self.stopped_in_turn   = False                                     # the last stop cut a turn: row 291, the mark of a cut turn
@@ -568,6 +570,7 @@ class Session:
         command = launch.command
         adapter.refuse_snap_binary( launch.engine_argv[ 0 ] )                      # the engine, not `systemd-run` when the scope wraps it
         self.reset_launch_state()
+        self.built_launch = launch
         environment = { **os.environ, "NO_COLOR": "1", **launch.environment, **( self.identity.environment or {} ) }
         if self.collaborators.free_scope is not None: await self.collaborators.free_scope()       # immediately before `systemd-run` (row 264, ruling 4)
         if not self.is_vetting() and self.collaborators.read_engine_version is not None: engine_version = await self.collaborators.read_engine_version() or engine_version   # each launch reads again: the binary updates itself
@@ -589,6 +592,7 @@ class Session:
         self.tasks.append( asyncio.create_task( self.watch_process( self.process, self.pumps ) ) )
         outcome = await self.await_launch_outcome()
         self.launch_outcome = outcome
+        self.built_engine_version = engine_version
         if outcome == launch_outcome.STARTED:
             await self.set_state( SessionState.idle, "launch started" )
             if self.mismatch_close:
@@ -845,6 +849,7 @@ class Session:
             await self.write_row( { "spawn": { "status": "failed", "reason": reason } } )
             await self.set_state( SessionState.closed, f"launch {outcome}" )
             return outcome
+        self.held_engine_version, self.held_launch_digest = self.built_engine_version, compute_launch_digest( self.built_launch )
         await self.hold_launch( outcome, reason, deferral_advice )
         return outcome
 
@@ -880,6 +885,7 @@ class Session:
         """
         if cause not in self.launch_blocked: return False
         self.launch_blocked.discard( cause )
+        if cause in ( launch_outcome.REFUSED, launch_outcome.SILENT ): self.held_engine_version, self.held_launch_digest = None, None
         if self.launch_blocked: return True                                     # another cause still holds the launch
         if self.collaborators.inbox.queue and self.process is None:
             await self.start_for_queue()
