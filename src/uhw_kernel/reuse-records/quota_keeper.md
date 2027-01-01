@@ -149,24 +149,26 @@ REUSE-OUTCOME 4c5ff5ce338eac03 :: rs-19d60061fd :: WROTE_NEW the keeper's turn g
 
 ## `quota_keeper.QuotaKeeper.get_clock_words`
 
+Repeated by the author (Tiberius) after the tidy of the repeated functions, worktree on `361b134`. Rulings rest on the source.
+
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.inbox.format_clock :: UNRELATED :: Other formats and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_kernel_block :: RELATED :: Builds blocks that carry such a head.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_precise_time :: UNRELATED :: Other formats and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_time :: UNRELATED :: Other formats and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: SAME_JOB :: Formats the same HH:MM:SS of a block head from the session's own clock and zone.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.watch.render :: UNRELATED :: Other formats and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_moment :: RELATED :: Supplies the moment it formats.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.jobs.Daily.describe_cadence :: UNRELATED :: Other formats and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.persona_host._Clock.time :: UNRELATED :: Other formats and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.get_now :: UNRELATED :: Other formats and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.sample_memory :: UNRELATED :: Other formats and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Other formats and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_segments :: UNRELATED :: Other formats and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.capacity.CgroupReader.sample :: UNRELATED :: Other formats and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-4dd7ca5de2 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.split_outside_quotes :: UNRELATED :: Other formats and unrelated steps.
-RULING unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: EXTEND unified-headless-wrapper-builder:uhw_kernel.inbox.format_clock :: reuse-receipt: f0894b03e8707575
-REUSE-OUTCOME f0894b03e8707575 :: rs-4dd7ca5de2 :: EXTENDED unified-headless-wrapper-builder:uhw_kernel.inbox.format_clock :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.inbox.format_clock :: RELATED :: it calls this, which takes the seconds and the zone
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_kernel_block :: UNRELATED :: does not word the keeper's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: RELATED :: the same call over a session's own clock and zone
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_precise_time :: UNRELATED :: does not word the keeper's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_time :: RELATED :: formats a whole timestamp, not the HH:MM:SS of a head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.watch.render :: UNRELATED :: does not word the keeper's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_moment :: RELATED :: gives the keeper's datetime, not the words
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_first_turn_block :: UNRELATED :: does not word the keeper's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.jobs.Daily.describe_cadence :: UNRELATED :: does not word the keeper's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.persona_host._Clock.time :: UNRELATED :: does not word the keeper's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: UNRELATED :: does not word the keeper's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_result :: UNRELATED :: does not word the keeper's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.singleton :: UNRELATED :: does not word the keeper's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_quota_pass :: UNRELATED :: does not word the keeper's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: rs-d65800d6f9 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.admit_turn :: UNRELATED :: does not word the keeper's clock for a block head
+RULING unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: DISTINCT it words the quota keeper's own present time, from its clock and zone, as a block's head :: reuse-receipt: 420477c367188f7b :: search: rs-d65800d6f9
+REUSE-OUTCOME 420477c367188f7b :: rs-d65800d6f9 :: WROTE_NEW calls format_clock with the keeper's clock and zone :: 52f760d1-d23f-488c-adfb-fad4efe30895#diff
 ```
 
 ## `quota_keeper.QuotaKeeper.get_moment`

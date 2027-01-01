@@ -294,22 +294,26 @@ REUSE-OUTCOME 2570de1bf2524948 :: rs-8ca0767b3f :: WROTE_NEW returns the rule, f
 
 ## `gate_rules.find_kill_key`
 
+Repeated by the author (Tiberius) after the tidy of the repeated functions, worktree on `361b134`. Rulings rest on the source.
+
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-c14b3014b6 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_stopped_roles :: RELATED :: parts it calls
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-c14b3014b6 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_own_task :: RELATED :: parts it calls
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-c14b3014b6 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_names :: RELATED :: parts it calls
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-c14b3014b6 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_gate_shapes :: UNRELATED :: does not key a kill
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-c14b3014b6 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_process_stop_scoped :: RELATED :: parts it calls
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-c14b3014b6 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: RELATED :: parts it calls
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-c14b3014b6 :: unified-headless-wrapper-builder:uhw_kernel.gate.Rule :: UNRELATED :: does not key a kill
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-c14b3014b6 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_rules :: RELATED :: binds it into the kill rule
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-c14b3014b6 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_roles :: RELATED :: parts it calls
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-c14b3014b6 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.GateCall :: UNRELATED :: does not key a kill
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-c14b3014b6 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_entered_roles :: UNRELATED :: does not key a kill
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-c14b3014b6 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not key a kill
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-c14b3014b6 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_message_from_frame :: UNRELATED :: does not key a kill
-RULING unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: DISTINCT it finds the first stop in a call across tasks, processes, units and containers and keys it, which no other function does :: reuse-receipt: 6ea091dede300694 :: search: rs-c14b3014b6
-REUSE-OUTCOME 6ea091dede300694 :: rs-c14b3014b6 :: WROTE_NEW returns the kill key or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_stopped_roles :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_own_task :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_names :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_gate_shapes :: UNRELATED :: does not key a stop for approval
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_process_stop_scoped :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.gate.Rule :: UNRELATED :: does not key a stop for approval
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.build_rules :: RELATED :: binds it into the kill rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_roles :: UNRELATED :: does not key a stop for approval
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.GateCall :: UNRELATED :: does not key a stop for approval
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_texts :: UNRELATED :: does not key a stop for approval
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not key a stop for approval
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.find_previous_run_records :: UNRELATED :: does not key a stop for approval
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: does not key a stop for approval
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.read_previous_run :: UNRELATED :: does not key a stop for approval
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: rs-6d50f87220 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.decide_start_reason :: UNRELATED :: does not key a stop for approval
+RULING unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: DISTINCT it finds the first stop in a call across tasks, processes, units and containers and keys it, which no other function does :: reuse-receipt: db750c5dc30a4de0 :: search: rs-6d50f87220
+REUSE-OUTCOME db750c5dc30a4de0 :: rs-6d50f87220 :: WROTE_NEW reads each part's programs from list_text_programs :: 52f760d1-d23f-488c-adfb-fad4efe30895#diff
 ```
 
 ## `gate_rules.find_shapes`
@@ -348,23 +352,24 @@ REUSE-OUTCOME 6eb825e12b59161d :: rs-509b593e50 :: WROTE_NEW returns the call's 
 
 ## `gate_rules.is_database_command`
 
+Repeated by the author (Tiberius) after the tidy of the repeated functions, worktree on `361b134`. Rulings rest on the source.
+
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_database :: RELATED :: the rule that uses it
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_verb :: RELATED :: parts it calls
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_command_parts :: UNRELATED :: does not test a command for database reach
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_roles :: RELATED :: parts it calls
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_entered_roles :: RELATED :: parts it calls
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_texts :: UNRELATED :: does not test a command for database reach
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_handed_texts :: UNRELATED :: does not test a command for database reach
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_judged_parts :: UNRELATED :: does not test a command for database reach
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_program_words :: UNRELATED :: does not test a command for database reach
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_programs :: UNRELATED :: does not test a command for database reach
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.restart_guard.parse_container_reading :: UNRELATED :: does not test a command for database reach
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not test a command for database reach
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.control_api.create_application :: UNRELATED :: does not test a command for database reach
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-1be71ef58c :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.__init__ :: UNRELATED :: does not test a command for database reach
-RULING unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: DISTINCT it decides whether one command reaches the database, which no other function does :: reuse-receipt: 4894426577d391b0 :: search: rs-1be71ef58c
-REUSE-OUTCOME 4894426577d391b0 :: rs-1be71ef58c :: WROTE_NEW checks clients, alembic downgrade, database containers and destructive SQL :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-c92d7c912c :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_database :: RELATED :: its caller, the rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-c92d7c912c :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_verb :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-c92d7c912c :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_command_parts :: UNRELATED :: does not judge a database command
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-c92d7c912c :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_roles :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-c92d7c912c :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_entered_roles :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-c92d7c912c :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_texts :: UNRELATED :: does not judge a database command
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-c92d7c912c :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_handed_texts :: UNRELATED :: does not judge a database command
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-c92d7c912c :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_judged_parts :: UNRELATED :: does not judge a database command
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-c92d7c912c :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_program_words :: RELATED :: the source of the program names it reads
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-c92d7c912c :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_programs :: UNRELATED :: does not judge a database command
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-c92d7c912c :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_plain_text :: UNRELATED :: does not judge a database command
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-c92d7c912c :: unified-headless-wrapper-builder:uhw_kernel.watch.cut_clock :: UNRELATED :: does not judge a database command
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: rs-c92d7c912c :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: UNRELATED :: does not judge a database command
+RULING unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: DISTINCT it decides whether one command reaches Lupin's database, which no other function does :: reuse-receipt: 422516533043c14e :: search: rs-c92d7c912c
+REUSE-OUTCOME 422516533043c14e :: rs-c92d7c912c :: WROTE_NEW reads the part's programs from list_text_programs :: 52f760d1-d23f-488c-adfb-fad4efe30895#diff
 ```
 
 ## `gate_rules.is_engine_login`
@@ -733,20 +738,22 @@ REUSE-OUTCOME ebaf1249cae8f7ae :: rs-a56afc5215 :: WROTE_NEW returns the kind an
 
 ## `gate_rules.match_liveness`
 
+Repeated by the author (Tiberius) after the tidy of the repeated functions, worktree on `361b134`. Rulings rest on the source.
+
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_stopped_roles :: RELATED :: it calls both
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate.find_match :: UNRELATED :: does not apply the liveness rule
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: RELATED :: find and word any stop for the ask rule
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate.Rule :: UNRELATED :: does not apply the liveness rule
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_roles :: UNRELATED :: does not apply the liveness rule
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_kernel_stop :: RELATED :: it calls both
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate.Decision :: UNRELATED :: does not apply the liveness rule
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_kill :: RELATED :: find and word any stop for the ask rule
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_entered_roles :: UNRELATED :: does not apply the liveness rule
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_verb :: UNRELATED :: does not apply the liveness rule
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-edb5b6f847 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: UNRELATED :: does not apply the liveness rule
-RULING unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: DISTINCT it is the liveness rule over a call's parts, joining the kernel-stop test and the stopped containers :: reuse-receipt: 912d11a19b15d8cb :: search: rs-edb5b6f847
-REUSE-OUTCOME 912d11a19b15d8cb :: rs-edb5b6f847 :: WROTE_NEW returns the reason when a part stops the kernel or a live container :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-40f84e3741 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_stopped_roles :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-40f84e3741 :: unified-headless-wrapper-builder:uhw_kernel.gate.find_match :: UNRELATED :: is not the liveness rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-40f84e3741 :: unified-headless-wrapper-builder:uhw_kernel.gate.Rule :: UNRELATED :: is not the liveness rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-40f84e3741 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_container_roles :: UNRELATED :: is not the liveness rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-40f84e3741 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_kernel_stop :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-40f84e3741 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: RELATED :: keys a stop for the kill rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-40f84e3741 :: unified-headless-wrapper-builder:uhw_kernel.gate.Decision :: UNRELATED :: is not the liveness rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-40f84e3741 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_kill :: RELATED :: the kill rule, which asks for approval where this refuses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-40f84e3741 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_entered_roles :: UNRELATED :: is not the liveness rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-40f84e3741 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_verb :: UNRELATED :: is not the liveness rule
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: rs-40f84e3741 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: UNRELATED :: is not the liveness rule
+RULING unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: DISTINCT it is the liveness rule over a call's parts, joining the kernel-stop test and the stopped containers :: reuse-receipt: 4b24ab6adbceb6cd :: search: rs-40f84e3741
+REUSE-OUTCOME 4b24ab6adbceb6cd :: rs-40f84e3741 :: WROTE_NEW reads each part's programs from list_text_programs :: 52f760d1-d23f-488c-adfb-fad4efe30895#diff
 ```
 
 ## `gate_rules.match_no_subagents`

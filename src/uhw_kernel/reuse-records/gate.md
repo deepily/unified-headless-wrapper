@@ -4,24 +4,26 @@ Reviewer: Rachel. Head read: `15ae6d7`. Rulings rest on the source; no capabilit
 
 ## `gate.build_record`
 
+Repeated by the author (Tiberius) after the tidy of the repeated functions, worktree on `361b134`. Rulings rest on the source.
+
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.gate.is_subagent_call :: RELATED :: parts it uses
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.session_log.is_durable_kind :: RELATED :: parts it uses
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.caller_word.mark_record :: RELATED :: parts it uses
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.gate.digest_arguments :: RELATED :: parts it uses
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.gate.Decision :: RELATED :: the decision it records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.GateCall :: RELATED :: The normalised call that is judged before this record is built.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: RELATED :: writes what this builds
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.record :: UNRELATED :: does not build a gate record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.gate.decide :: RELATED :: the decision it records
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.control_api.build_actor :: UNRELATED :: does not build a gate record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not build a gate record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.api.read_tool_payload :: UNRELATED :: does not build a gate record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.build_launch_line :: UNRELATED :: does not build a gate record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.stop_for_kernel :: UNRELATED :: does not build a gate record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-e24987fed3 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_gate_shapes :: UNRELATED :: does not build a gate record
-RULING unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: DISTINCT it assembles the one gate record of a call from the decision and the call's identifiers, which no other function does :: reuse-receipt: 044bc2e9967099f8 :: search: rs-e24987fed3
-REUSE-OUTCOME 044bc2e9967099f8 :: rs-e24987fed3 :: WROTE_NEW returns the kind, fields and durable flag :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.gate.is_subagent_call :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.session_log.is_durable_kind :: RELATED :: decides durability by kind for the log, not for the gate's decision
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.caller_word.mark_record :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.gate.Decision :: RELATED :: the decision it records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.GateCall :: RELATED :: the call that is judged before this record is built
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: RELATED :: writes what this builds
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.session.Session.record :: UNRELATED :: does not build a gate record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.gate.decide :: RELATED :: makes the decision it records
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.control_api.build_actor :: UNRELATED :: does not build a gate record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.gate.mint_call_id :: UNRELATED :: does not build a gate record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not build a gate record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: does not build a gate record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.control_api.identify_caller :: UNRELATED :: does not build a gate record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.api.read_tool_payload :: UNRELATED :: does not build a gate record
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: rs-de438e398e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: does not build a gate record
+RULING unified-headless-wrapper-builder:uhw_kernel.gate.build_record :: DISTINCT it assembles the one gate record of a call from the decision and the call's identifiers, which no other function does :: reuse-receipt: 06e7df32c35392d4 :: search: rs-de438e398e
+REUSE-OUTCOME 06e7df32c35392d4 :: rs-de438e398e :: WROTE_NEW returns the kind, fields and durable flag, the arguments' digest from compute_canonical_digest :: 52f760d1-d23f-488c-adfb-fad4efe30895#diff
 ```
 
 ## `gate.build_refusal_text`

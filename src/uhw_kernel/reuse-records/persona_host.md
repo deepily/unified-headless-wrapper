@@ -704,24 +704,26 @@ REUSE-OUTCOME 22f93c5eca46b98c :: rs-70aae70d10 :: WROTE_NEW the host's read of 
 
 ## `persona_host.PersonaHost.read_vetted_data`
 
+Repeated by the author (Tiberius) after the tidy of the repeated functions, worktree on `361b134`. Rulings rest on the source.
+
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: RELATED :: The read it guards.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object :: UNRELATED :: Generic file reads or unrelated evaluation.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.get_file_identity :: UNRELATED :: Generic file reads or unrelated evaluation.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: UNRELATED :: Generic file reads or unrelated evaluation.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: UNRELATED :: Generic file reads or unrelated evaluation.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: RELATED :: Supplies the path.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.read_plain_text :: RELATED :: Reads a plain file without following links and handles no damaged record.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_answer :: RELATED :: Calls this and decides on the result.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.vetting.find_vetted_engines_path :: RELATED :: The path under a home that the record has.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: UNRELATED :: Generic file reads or unrelated evaluation.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.print_configuration :: UNRELATED :: Generic file reads or unrelated evaluation.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.turn_end.does_hold_cover :: UNRELATED :: Generic file reads or unrelated evaluation.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Generic file reads or unrelated evaluation.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.turn_end.OwedItem :: UNRELATED :: Generic file reads or unrelated evaluation.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-b119dc3cee :: unified-headless-wrapper-builder:uhw_kernel.turn_end.evaluate_owed :: UNRELATED :: Generic file reads or unrelated evaluation.
-RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: DISTINCT It reads the vetted file through read_vetted_engines and alerts once for each damaged state of that file. :: reuse-receipt: abfc8f5f6ecc19e7 :: search: rs-b119dc3cee
-REUSE-OUTCOME abfc8f5f6ecc19e7 :: rs-b119dc3cee :: WROTE_NEW the guarded read of the vetted record with its card :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object :: RELATED :: it calls this; that raises on damage and tells nobody
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.get_file_identity :: UNRELATED :: does not read the vetted file and tell of damage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: UNRELATED :: does not read the vetted file and tell of damage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_vetted_path :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_answer :: RELATED :: reads a version's answer from this
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.vetting.find_vetted_engines_path :: UNRELATED :: does not read the vetted file and tell of damage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: UNRELATED :: does not read the vetted file and tell of damage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_plain_text :: UNRELATED :: does not read the vetted file and tell of damage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.memento_files.read_memento_file :: UNRELATED :: does not read the vetted file and tell of damage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.read_plain_text :: UNRELATED :: does not read the vetted file and tell of damage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: does not read the vetted file and tell of damage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: UNRELATED :: does not read the vetted file and tell of damage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: does not read the vetted file and tell of damage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.vetting.read_program_key :: UNRELATED :: does not read the vetted file and tell of damage
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: rs-a1c867251d :: unified-headless-wrapper-builder:uhw_kernel.reply_post.build_reply_query :: UNRELATED :: does not read the vetted file and tell of damage
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: DISTINCT it reads the vetted-versions file for the host and posts one card for each damaged state of it :: reuse-receipt: 6a1e2020c603e01c :: search: rs-a1c867251d
+REUSE-OUTCOME 6a1e2020c603e01c :: rs-a1c867251d :: WROTE_NEW reads with read_json_object and keeps its own card :: 52f760d1-d23f-488c-adfb-fad4efe30895#diff
 ```
 
 ## `persona_host.PersonaHost.read_vetted_version`
