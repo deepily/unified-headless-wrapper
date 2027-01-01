@@ -123,6 +123,7 @@ WITHOUT_MEMENTO           = "{name} was re-spun without a memento; it will start
 MIRROR_FAILED             = "{name}'s memento could not be copied to the kernel's folder: {reason}. The re-spin went on."
 FIRST_TURN_OWED     = "first-turn-owed"        # there while a conversation has had no block written; its text is `cold` or nothing
 FIRST_TURN_QUEUED   = "first-turn-queued"      # beside it once the block is queued, so that a restart queues it again
+FIRST_TURN_UNFINISHED = "first-turn-unfinished"  # the written block, kept until its turn ends or its one repeat is written (detail 491)
 COLD                = "cold"
 FIRST_TURN_MARK     = "first-turn-written"     # in the persona's folder: a first first-turn has reached an engine, so the seed is spent
 RESTARTED_SENTENCE  = "The kernel restarted; a tool call that failed with a connection error just before may be repeated."   # kernel lifecycle spec, Section 10
@@ -982,7 +983,8 @@ class PersonaHost:
         directory = self.get_persona_directory( persona_id )
         self.first_turn_blocks.pop( persona_id, None )
         try:
-            with contextlib.suppress( FileNotFoundError ): os.remove( os.path.join( directory, FIRST_TURN_QUEUED ) )
+            for name in ( FIRST_TURN_QUEUED, FIRST_TURN_UNFINISHED ):
+                with contextlib.suppress( FileNotFoundError ): os.remove( os.path.join( directory, name ) )
             if not takes_seed:
                 with open( os.path.join( directory, FIRST_TURN_MARK ), "a" ): pass
             with open( os.path.join( directory, FIRST_TURN_OWED ), "w", encoding="utf-8" ) as handle: handle.write( "" if takes_memento else COLD )
@@ -997,19 +999,107 @@ class PersonaHost:
             - the persona has a session.
 
         Ensures:
-            - with no mark of an owed block, or with the block already in the queue, nothing is queued; otherwise
-              `queue_first_turn` queues it as the mark says.
+            - with the block already in the queue, nothing is queued; with the mark of an owed block `queue_first_turn`
+              queues it as the mark says; with a cut first turn its block is queued as it was written; else nothing is queued.
+
+        Raises:
+            - nothing
+        """
+        session, queued = self.sessions[ persona_id ], self.first_turn_blocks.get( persona_id )
+        if any( message.notification_id == queued for message in session.collaborators.inbox.queue ): return
+        try:
+            with open( os.path.join( self.get_persona_directory( persona_id ), FIRST_TURN_OWED ), encoding="utf-8" ) as handle: cold = handle.read() == COLD
+        except OSError:
+            unfinished = self.read_unfinished_turn( persona_id )
+            if unfinished is not None and unfinished[ "cut" ]: self.queue_block( session, unfinished[ "text" ] )
+            return
+        self.queue_first_turn( session, self.registry.get_row( persona_id ), self.manifests[ persona_id ], not cold )
+
+    def queue_block( self, session, block ):
+        """
+        Put a finished first-turn block at the head of a session's inbox and remember its message.
+
+        Requires:
+            - block is a whole first-turn block; session is the persona's.
+
+        Ensures:
+            - one urgent `kernel` message carrying it is at the head of the queue, and the persona's folder says a block is queued.
+            - a mark that cannot be written is said on standard error.
+
+        Raises:
+            - nothing
+        """
+        persona_id = session.identity.persona_id
+        message    = replace( session.build_kernel_message( block ), urgent=True )
+        self.first_turn_blocks[ persona_id ] = message.notification_id
+        session.collaborators.inbox.requeue( [ message ] )                                                              # a held-back block stays first
+        try:
+            with open( os.path.join( self.get_persona_directory( persona_id ), FIRST_TURN_QUEUED ), "a" ): pass
+        except OSError as error:
+            print( f"uhw-kernel: the first turn of persona {persona_id} was not marked as queued: {type( error ).__name__}", file=sys.stderr )
+
+    def read_unfinished_turn( self, persona_id ):
+        """
+        Read the block of a first turn that was written and has not ended.
+
+        Ensures:
+            - returns `{ text, cut }`, or None where there is none or it cannot be read.
 
         Raises:
             - nothing
         """
         try:
-            with open( os.path.join( self.get_persona_directory( persona_id ), FIRST_TURN_OWED ), encoding="utf-8" ) as handle: cold = handle.read() == COLD
-        except OSError:
-            return
-        queued = self.first_turn_blocks.get( persona_id )
-        if any( message.notification_id == queued for message in self.sessions[ persona_id ].collaborators.inbox.queue ): return
-        self.queue_first_turn( self.sessions[ persona_id ], self.registry.get_row( persona_id ), self.manifests[ persona_id ], not cold )
+            with open( os.path.join( self.get_persona_directory( persona_id ), FIRST_TURN_UNFINISHED ), encoding="utf-8" ) as handle: return json.load( handle )
+        except ( OSError, ValueError ):
+            return None
+
+    def write_unfinished_turn( self, persona_id, text, cut ):
+        """
+        Keep the block of a first turn that has not ended, and whether it was cut.
+
+        Ensures:
+            - the file in the persona's folder, readable by its owner alone, holds both; a fault is said on standard error.
+
+        Raises:
+            - nothing
+        """
+        path = os.path.join( self.get_persona_directory( persona_id ), FIRST_TURN_UNFINISHED )
+        try:
+            with open( os.open( path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600 ), "w", encoding="utf-8" ) as handle: json.dump( { "text": text, "cut": cut }, handle )
+        except OSError as error:
+            print( f"uhw-kernel: the unfinished first turn of persona {persona_id} was not kept: {type( error ).__name__}", file=sys.stderr )
+
+    def note_turn_cut( self, persona_id ):
+        """
+        Owe a cut first turn its one repeat.
+
+        Requires:
+            - the persona's turn was cut by an urgent message or by a crash.
+
+        Ensures:
+            - a first turn that had not ended and was not yet cut is marked cut and its block queued again; otherwise nothing changes.
+
+        Raises:
+            - nothing
+        """
+        unfinished = self.read_unfinished_turn( persona_id )
+        if unfinished is None or unfinished[ "cut" ]: return
+        self.write_unfinished_turn( persona_id, unfinished[ "text" ], True )
+        self.queue_owed_first_turn( persona_id )
+
+    def note_turn_ended( self, persona_id ):
+        """
+        Forget a first turn that ended, so that no later cut repeats it.
+
+        Ensures:
+            - the kept block of a turn that was not cut is removed; a repeat still owed is left.
+
+        Raises:
+            - nothing
+        """
+        unfinished = self.read_unfinished_turn( persona_id )
+        if unfinished is None or unfinished[ "cut" ]: return
+        with contextlib.suppress( OSError ): os.remove( os.path.join( self.get_persona_directory( persona_id ), FIRST_TURN_UNFINISHED ) )
 
     async def write_first_turn( self, session ):
         """
@@ -1063,13 +1153,7 @@ class PersonaHost:
                     "age_seconds": int( age ), "stale": age > MEMENTO_STALE_SECONDS, "match": found.match, "slot": found.slot } )
         block = build_first_turn_block( get_now( self.get_zone(), now ), row.persona_id, row.role, session.identity.planning_is_prompting_commit,
                                         session.identity.mandates_sha256, expand_skill( SESSION_START_COMMAND, row.workspace ), manifest.brief, found )
-        message = replace( session.build_kernel_message( block ), urgent=True )
-        self.first_turn_blocks[ row.persona_id ] = message.notification_id
-        session.collaborators.inbox.requeue( [ message ] )                                                              # a held-back block stays first
-        try:
-            with open( os.path.join( self.get_persona_directory( row.persona_id ), FIRST_TURN_QUEUED ), "a" ): pass
-        except OSError as error:
-            print( f"uhw-kernel: the first turn of persona {row.persona_id} was not marked as queued: {type( error ).__name__}", file=sys.stderr )
+        self.queue_block( session, block )
 
     def note_written( self, persona_id, messages ):
         """
@@ -1080,16 +1164,22 @@ class PersonaHost:
 
         Ensures:
             - where the queued block is among them, the persona's folder is marked as having had a first turn and the marks of
-              an owed and a queued block are removed; a turn cut afterwards is not owed the block again.
+              an owed and a queued block are removed.
+            - the block is kept until its turn ends, so that a cut repeats it once; writing that repeat removes it.
             - a mark that cannot be changed is said on standard error.
 
         Raises:
             - nothing
         """
-        block = self.first_turn_blocks.get( persona_id )
-        if not any( message.notification_id == block for message in messages ): return
+        block   = self.first_turn_blocks.get( persona_id )
+        written = next( ( message for message in messages if message.notification_id == block ), None )
+        if written is None: return
         del self.first_turn_blocks[ persona_id ]
-        directory = self.get_persona_directory( persona_id )
+        directory  = self.get_persona_directory( persona_id )
+        unfinished = self.read_unfinished_turn( persona_id )
+        if unfinished is None or not unfinished[ "cut" ]: self.write_unfinished_turn( persona_id, written.text, False )
+        else:
+            with contextlib.suppress( OSError ): os.remove( os.path.join( directory, FIRST_TURN_UNFINISHED ) )
         try:
             with open( os.path.join( directory, FIRST_TURN_MARK ), "a" ): pass
             for name in ( FIRST_TURN_OWED, FIRST_TURN_QUEUED ):
@@ -1226,6 +1316,8 @@ class PersonaHost:
             wake_lock=lambda: self.get_wake_lock( row.persona_id ),
             queue_owed_first_turn=lambda: self.queue_owed_first_turn( row.persona_id ),
             note_written=lambda messages: self.note_written( row.persona_id, messages ),
+            note_turn_cut=lambda: self.note_turn_cut( row.persona_id ),
+            note_turn_ended=lambda: self.note_turn_ended( row.persona_id ),
             read_kills_at_engine_end=lambda process: self.read_kills_at_engine_end( row.persona_id, process ),
             is_kill_told=lambda process: self.is_kill_told( row.persona_id, process ),
             post_reply=self.build_post_reply( row ), send_receipt=self.build_receipt_sender(),

@@ -168,8 +168,7 @@ class SessionCollaborators:
     - write_block: (manager_id, block, wakes) queuing a non-urgent block in a manager's inbox.
     - post_card: (card, *, persona_id, level, word) posting a card via card_poster.CardPoster. Keywords populate advice.undelivered if delivery fails.
     - write_record: (name, fields) writing one record to the kernel log (advice.undelivered).
-    - write_row: (fields) updating the persona's registry row.
-    - post_alert: (text) posting an alert naming the persona for a resume mismatch.
+    - write_row: (fields) updating the persona's registry row. post_alert: (text) alerting on a resume mismatch.
     - get_rider: optional () -> dict | None returning the next envelope rider (prepend, append, rider_version).
     - read_persona_setting: optional ( key, default ) -> value, the persona's setting in force now: the operator's override,
       else the manifest's value, else `default`. Without it the value the session was built with stands.
@@ -179,7 +178,8 @@ class SessionCollaborators:
     - read_engine_version: optional async () -> str | None reading the engine binary's version at each launch; None or a failed read keeps the identity's version.
     - turn_ended: optional (persona_id) -> bool called when a turn has ended and the session is idle; True when a re-spin that waited for the turn's end takes the persona now, so no queued turn is written.
     - queue_owed_first_turn: optional () from the host, putting a first-turn block still owed to this conversation at the head of the queue.
-    - note_written: optional (messages) called once the messages of a turn have reached the engine's standard input.
+    - note_written: optional (messages) called once a turn's messages have reached the engine.
+    - note_turn_cut, note_turn_ended: optional (); a cut is an urgent message or a crash, an end is a result or another interrupt.
     - read_kills_at_engine_end: optional (process) called at engine exit to read its scope memory.events once and report new kills.
     - is_kill_told: optional (process) -> bool reporting whether a launch's memory kill was already reported.
     - post_reply: optional async (message, abstract, broadcast_only=False) -> (status, reply) from notifications.build_reply_poster. None posts nothing and writes no voice.posted.
@@ -217,6 +217,8 @@ class SessionCollaborators:
     read_kills_at_engine_end : object = None
     queue_owed_first_turn    : object = None
     note_written             : object = None
+    note_turn_cut            : object = None
+    note_turn_ended          : object = None
     is_kill_told             : object = None
     post_reply               : object = None
     record_crash             : object = None
@@ -1342,6 +1344,7 @@ class Session:
             interrupted = self.read_stopped_text()
             reason      = f"signal {signal_number}" if signal_number is not None else f"exit {exit_code}"
             self.requeue_crash_block( build_crash_block( self.get_now(), reason, interrupted ), interrupted )
+            if self.collaborators.note_turn_cut is not None: self.collaborators.note_turn_cut()   # after the crash block, so that a repeated first turn is read first
             self.resume_reason = "crash"                                         # the next launch's opening frame writes `session.resumed { reason: crash }`
             await self.write_row( { "crashed_at": now, "resume_reason": "crash", "interrupted_block": { "text": interrupted, "reason": reason }, "process_id": None } )   # the block is rebuilt from it after a kernel restart (H1)
         if self.hold_cause is not None:
@@ -1521,6 +1524,7 @@ class Session:
         Raises:
             - nothing
         """
+        if self.state != SessionState.interrupting and self.collaborators.note_turn_ended is not None: self.collaborators.note_turn_ended()
         broadcasts             = notifications.is_broadcast_only( message.kind for message in self.in_flight )
         broadcast_only         = broadcasts and not self.interrupt_noticed     # the notice is a block of the envelope too
         self.last_result_frame = True
@@ -2079,6 +2083,8 @@ class Session:
             self.collaborators.inbox.requeue( [ self.build_kernel_message( text ) ] )
             self.interrupted_tool = None
         if cause == quota_turn.QUOTA_EXHAUSTED: self.interrupted_tool = None      # the reopening line speaks for the cut turn
+        note = self.collaborators.note_turn_cut if cause == "urgent" else self.collaborators.note_turn_ended
+        if note is not None: note()
         await self.set_state( SessionState.interrupting, f"interrupt {cause}" )
         self.signal_at = self.collaborators.clock.monotonic()
         self.end_process_group_now( adapter.INTERRUPT_SIGNAL )
