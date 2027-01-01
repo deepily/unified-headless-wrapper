@@ -365,6 +365,7 @@ def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_six_places( 
     os.makedirs( host.get_persona_directory( row.persona_id ) )
     context  = replace( make_context( home_folder ), box=host.build_box( row, str( home_folder / "main" ) ) )
     launched = host.build_launch_with_files( make_manifest(), row, context )
+    assert os.path.isdir( os.path.join( host.home, ".gemini", "config", "projects" ) )      # the kernel made it; no list here does
     for place in rendered_places.list_rendered_places( row.workspace ):
         assert [ "--ro-bind", place, place ] == launched.command[ launched.command.index( place ) - 1 : launched.command.index( place ) + 2 ], place
 

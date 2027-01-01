@@ -7,6 +7,7 @@ import os
 import signal
 import time
 import types
+from pathlib import Path
 
 import pytest
 
@@ -274,6 +275,7 @@ def test_on_the_real_box_the_setup_line_holds_each_place_read_only( home_folder,
     row, _ = spawn( kit )
     assert row.spawn == { "status": "spawned" } and read_setup( kit ) == [ { "command": "true", "exit_code": 0 } ]
     assert len( lines ) == 1 and lines[ 0 ][ -3: ] == [ "sh", "-c", "true" ]
+    assert ( Path( kit.host.home ) / ".gemini" / "config" / "projects" ).is_dir()          # the kernel made it; no list here does
     for place in rendered_places.list_rendered_places( str( kit.tree ) ):
         assert [ "--ro-bind", place, place ] == lines[ 0 ][ lines[ 0 ].index( place ) - 1 : lines[ 0 ].index( place ) + 2 ], place
 
@@ -289,6 +291,20 @@ def test_a_refused_render_fails_the_spawn_before_any_command( tmp_path ):
         ( kit.tree / ".agents" ).symlink_to( tmp_path )
         return tree
     kit.host.create_tree = create_tree
+    row, _ = spawn( kit )
+    assert row.spawn == { "status": "failed", "reason": "protected_folder_refused" }
+    assert not ( kit.tree / "ran.txt" ).exists() and kit.boxes == 0 and kit.launches == 0
+
+
+@pytest.mark.parametrize( "kind", [ "link", "file" ] )
+@pytest.mark.parametrize( "setting", [ True, False ] )
+def test_a_link_or_a_file_at_the_engines_projects_folder_fails_the_spawn_before_any_command( tmp_path, kind, setting ):
+    """Ensures: `protected_folder_refused` with the box on and off, no command run, no box asked."""
+    kit = build_kit( tmp_path, commands=[ "touch ran.txt" ], box=wrap if setting else None )
+    projects = Path( kit.host.home ) / ".gemini" / "config" / "projects"
+    projects.parent.mkdir( parents=True, exist_ok=True )
+    if kind == "link": projects.symlink_to( tmp_path )
+    else: projects.write_text( "" )
     row, _ = spawn( kit )
     assert row.spawn == { "status": "failed", "reason": "protected_folder_refused" }
     assert not ( kit.tree / "ran.txt" ).exists() and kit.boxes == 0 and kit.launches == 0
