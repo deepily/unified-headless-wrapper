@@ -44,6 +44,9 @@ Added on Rick's card for the box's second part, and not in the reference:
 - A shared folder that lies inside `~/.gemini/config` refuses the launch, `config` itself and `projects` excepted:
   `find_writable_fault`.
 
+- The tmux folder, `/tmp/tmux-<user number>`, joins the hidden folders, so it is seen empty: `list_hidden_paths`. It is
+  hidden only where it exists at launch.
+
 Added for a path of two slashes, which Linux reads as one, and not in the reference:
 - Every path is normalised by the contract's `normalize_path`.
 - `find_linked_parents` ends on any path.
@@ -120,6 +123,7 @@ LUPIN_SECRET_ENDS   = ( ".env", ".key" )
 LUPIN_SECRET_STARTS = ( "cosa-voice-registration", )
 WAYS_OUT_FILES      = ( "/run/docker.sock", )                                         # the docker service's socket
 WAYS_OUT_FOLDER     = "/run/user/{number}"                                            # the user's service manager and message bus
+TMUX_FOLDER         = "/tmp/tmux-{number}"                                            # the host's terminal multiplexer's sockets: seen empty, as the folder above is
 GIT_WORK_FOLDERS    = ( "objects", "refs", "logs", "worktrees" )                      # all a boxed persona writes inside the main repository's `.git`
 BRANCHES_FOLDER     = "refs/heads"                                                    # of the main repository's `.git`: read-only again
 REPLACEMENTS_FOLDER = "refs/replace"                                                  # of the main repository's `.git`: seen empty and read-only
@@ -427,7 +431,8 @@ def list_hidden_paths( facts, host ):
         - A hidden file cannot be opened, for reading or for writing; a hidden folder is seen empty.
         - The persona's own engine's sign-in, which lies inside its state folders, is never hidden; nor is git's file.
         - `~/.ssh` is hidden only where git's own sign-in file exists: elsewhere git signs in by it (ruling 3).
-        - Nothing that does not exist is returned: bubblewrap cannot make a place for it in a read-only folder.
+        - Nothing that does not exist is returned: bubblewrap cannot make a place for it in a read-only folder. An absent
+          tmux folder in the bound `/tmp` is left too, because bubblewrap would make it on the host, with mode 755.
         - The key file is named as lupin's setting writes it: a leading `~` is the home folder.
 
     Raises:
@@ -447,6 +452,7 @@ def list_hidden_paths( facts, host ):
     folders += [ os.path.join( home, name ) for name in HIDDEN_HOME_FOLDERS ]
     if host.is_file( os.path.join( home, GIT_SIGN_IN_FILE ) ): folders.append( os.path.join( home, SSH_FOLDER ) )
     folders.append( WAYS_OUT_FOLDER.format( number=host.get_user_number() ) )
+    folders.append( TMUX_FOLDER.format( number=host.get_user_number() ) )   # after `/tmp` is bound; hidden only where it exists: bubblewrap would make an absent one with mode 755, which tmux refuses
     files, folders = [ normalize_path( path ) for path in files ], [ normalize_path( path ) for path in folders ]
     links = [ path for path in dict.fromkeys( files + folders ) if host.is_link( path ) ]
     if links: raise BoxRefused( "a name to hide is a link, which cannot be hidden: " + ", ".join( links ) )
