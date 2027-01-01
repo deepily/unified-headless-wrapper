@@ -4,6 +4,23 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## Rick's four additions to the box, built, with an engine check
+
+I asked on one card: may I build the four remaining box safeguards tonight? Rick chose "Yes to all four". The card showed each text, and he approved them word for word.
+
+- **A writable folder that is a link, or lies below one,** refuses the launch. This comes before any comparison of paths.
+- **A second name of a protected file** refuses it, at any depth. So does a second name of the machine-wide hook file.
+- **A protected folder that cannot be listed or entered** refuses it. That replaces the system's own error.
+- **The four older messages** say "a protected file or folder".
+- **Commits:** `3570fda`, and `3849c67` with docstrings only. Both are by Tiffany, and the merge is `88e2208`.
+- **The as-built review passes.** Sam repeated his own attack through a relative link, both ways, and each launch is refused.
+- **Tests:** the package gives 396 passed from a clean archive. The kernel's unit tier gives 4,007 passed and none failed, on this merge with the kernel's repair.
+- **The kernel's repair came first,** by María. The kernel now gives the hook file its one name only when it is written. Before, a crash could leave a second name, and every launch would have been refused.
+- **The engine check:** one boxed launch of AGY 1.6.7 on `d3ab7c1` started and stopped clean. The gate refused the persona's write to its own hook file. The hook file of the host existed already, so the repair's own step was not tried there.
+- **Output:** `io/tmp/2027.01.01-engine-check-box-evening/` in this clone.
+- **The reuse gate:** three functions are new, `find_content_fault` and two methods of `Host`. Their records are in `reuse-records/`.
+- **Left:** planning's check of both parts, and Rick's word at the stop.
+
 ## The box's evening amendment: three more refusals, one more hold, and links in protected folders
 
 Built on Rick's word by card: "Yes, build tonight". Planning had drafted the spec and its reference, and sent no plan. So this waits for planning's check.
@@ -621,15 +638,21 @@ What the table shows:
     - **Open today:** the built box binds that folder writable.
     - **The order for Section 1's rule:** the kernel's tests come first. By Rachel's reading, 37 of them box a worktree under `/tmp` and would be refused. María asks me not to merge the rule before the repair of those tests is on the working branch.
     - **Not used on the test VM,** by the same message, just after midnight. The plugins folder is empty and the MCP file has no bytes. All 150 personas in the registry are closed.
-19. **Four questions of the evening amendment wait for Rick.** I asked them by card, and no answer came. Nothing of them is built. I recommend yes to each.
-    - **A writable folder reached through a link.** The new check compares paths as text. On bubblewrap, a shared folder named through a relative link let a boxed shell move the worktree's parent aside. It then wrote a hook file that the host saw. Proposed text: `a writable folder is a link or lies below one: <link>`.
-    - **A second name of a protected file.** A hard link made before the launch passes the hold. Proposed text: `a protected file has a second name and cannot be held: <file>`.
-    - **A protected folder that cannot be read.** Today it raises the system's own error. A folder that can be listed and not entered hides a link, and the box launches. Proposed text: `a protected folder cannot be read and cannot be held: <folder>`.
-    - **The word for a protected file.** Four messages call `AGENTS.md` a protected folder. Proposed: "a protected file or folder".
+19. **Answered by Rick and built:** the four questions of the evening amendment. The top entry has them.
 20. **Two readings in the refusal of links,** for planning to confirm.
     - **Of several links the text names one:** the first by name, a folder's content before the next name. It could instead have named them all.
     - **Each place is walked right after its own checks.** It could instead be walked after all places pass theirs. That changes which text shows when two places are faulty.
 21. **One example in the spec is wrong.** By the amendment's Section 5, a shared folder set to `~/.gemini` puts the hook file too deep. For an AGY persona its own folder is writable too, so the file is held. Sam ran it.
+22. **What Rick's four additions do not settle.** Each case launches today, and none is built.
+    - **The main checkout or the home folder named through a link.** With the real folder shared, the box could write it. Sam ran both. I would close this one first.
+    - **A second name of a hook file that is not held,** because the box does not write its folder. A box cannot make such a name itself.
+    - **`/tmp` and the four work folders of `.git`** are not checked for links.
+    - **A socket or a pipe with a second name** is not counted.
+    - **An entry whose whole path passes 4,096 characters** goes unseen, whatever it is.
+    - **The second-name text** does not say that the other name must be removed. María asks for that.
+23. **Two more readings, for planning to confirm.**
+    - **Of several faults in a protected folder, the first by name is the one shown,** whatever its kind. It could instead have been links first, then second names, then unread folders.
+    - **Of several linked writable folders, the first in the list is named,** by its link nearest the root. It could instead have been the link nearest the root of them all.
 
 ## Readings for the stage batch
 
