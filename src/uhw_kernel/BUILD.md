@@ -13,6 +13,8 @@ The builder's report to planning, newest entry first (`03-builder-loader.md`, "R
 
 **Tests.** The whole unit tier on a clean archive of `854c26f`: 4,000 passed, none failed, none skipped. The docstring gate in a git tree: 2 passed. The reuse gate: 5 of 5. Not run: the test VM tier and a real engine; Mr. Radio starts a short engine check once both halves are in.
 
+**Added at 00:15, `005383e`** (code `3bc3f08`, reviewed by Rachel; tests only). Three tests that call the real box on a temporary home now make the hook file there, since the new box refuses without it. Against the new box one of them failed before, and all pass now. The one on the test VM is not run yet.
+
 **Renamed.**
 
 | Old | New |

@@ -346,6 +346,7 @@ def test_a_trial_workspace_holds_a_real_git_folder_the_box_accepts( home_folder 
     The box takes the workspace for the main checkout; the first real AGY trial was refused for none.
     """
     import subprocess
+    from uhw_kernel.engine_account_host import make_shared_hook_file
     from uhw_kernel.persona_host import BoxFacts
     from uhw_trust_gate.box_line import build_boxed_line
     path      = vetting_trial.build_run_directory( str( home_folder ), "agy", "1.6.1" )
@@ -356,6 +357,7 @@ def test_a_trial_workspace_holds_a_real_git_folder_the_box_accepts( home_folder 
     home      = home_folder / "home"
     folders   = [ home / ".gemini" / "antigravity-cli", home / ".gemini" / "config", home / "persona" ]
     for folder in folders: folder.mkdir( parents=True )
+    assert make_shared_hook_file( str( home ) ) is None                          # the box holds it, and refuses a launch without it
     facts     = BoxFacts( str( workspace ), str( workspace ), str( folders[ 0 ] ), str( home ), str( home / "key" ), ( str( folders[ 1 ] ), ), str( folders[ 2 ] ), () )
     assert build_boxed_line( [ "agy", "--version" ], facts )[ 0 ] == "env"
 
