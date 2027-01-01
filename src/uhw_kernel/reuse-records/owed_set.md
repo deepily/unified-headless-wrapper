@@ -59,3 +59,25 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set :: r
 RULING unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set :: DISTINCT it fetches the owed set and tells refused from unreachable, which send_request folds into one no-answer result :: reuse-receipt: e8dcfab41d858dbc :: search: rs-95ee35a404
 REUSE-OUTCOME e8dcfab41d858dbc :: rs-95ee35a404 :: WROTE_NEW returns rows and has_more or raises one of the two errors :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `owed_set.read_owed_set_or_none`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.lupin_sender.send_request :: UNRELATED :: does not read the owed set or none
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set :: RELATED :: it calls this and swallows its errors
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_owed_rows_from_lupin :: RELATED :: choose or call such a reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.persona_socket.PersonaSocket.ask :: UNRELATED :: does not read the owed set or none
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.find_owed_reader :: RELATED :: choose or call such a reader
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_rows :: UNRELATED :: does not read the owed set or none
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.owed_set.build_owed_address :: UNRELATED :: does not read the owed set or none
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.turn_end.OwedVerdict :: UNRELATED :: does not read the owed set or none
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.lupin_sender.send_request_in_thread :: UNRELATED :: does not read the owed set or none
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.lupin_client.LupinUnreachable :: UNRELATED :: does not read the owed set or none
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_message_from_frame :: UNRELATED :: does not read the owed set or none
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.reply_post.build_reply_query :: UNRELATED :: does not read the owed set or none
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not read the owed set or none
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_model_list :: UNRELATED :: does not read the owed set or none
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: rs-15078e65e0 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_broadcast_from_frame :: UNRELATED :: does not read the owed set or none
+RULING unified-headless-wrapper-builder:uhw_kernel.owed_set.read_owed_set_or_none :: DISTINCT it gives the turn-end verdict the rows or None for every failure, which read_owed_set deliberately raises :: reuse-receipt: aaeac8511d01b453 :: search: rs-15078e65e0
+REUSE-OUTCOME aaeac8511d01b453 :: rs-15078e65e0 :: WROTE_NEW returns the rows or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
