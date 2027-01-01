@@ -18,52 +18,55 @@ REUSE-OUTCOME fdf32033bae18d96 :: rs-2bdc00f358 :: WROTE_NEW the cache key of a 
 
 ## `vetting.change_entry`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-0607324076 :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-0607324076 :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-0607324076 :: unified-headless-wrapper-builder:uhw_kernel.api.KernelServices :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-0607324076 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.run_call :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-0607324076 :: unified-headless-wrapper-builder:uhw_kernel.job_table.run_on_loop :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-0607324076 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_on_loop :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
-RULING unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: DISTINCT It is the one write of the vetted-versions file, applying a change to one entry. :: reuse-receipt: fc4773448b5804a2 :: search: rs-0607324076
-REUSE-OUTCOME fc4773448b5804a2 :: rs-0607324076 :: WROTE_NEW the change of a vetting entry :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: RELATED :: The read it starts from.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: RELATED :: Callers that hand it their change.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: RELATED :: Callers that hand it their change.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.api.KernelServices :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.run_call :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.job_table.run_on_loop :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_on_loop :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
+RULING unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: DISTINCT It is the one write of the vetted-versions file, applying a change to one entry. :: reuse-receipt: 71715cdaff5628cc :: search: rs-3c3307437e
+REUSE-OUTCOME 71715cdaff5628cc :: rs-3c3307437e :: WROTE_NEW the change of a vetting entry :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `vetting.decide_at_launch`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-91c4931ade :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: RELATED :: The launch steps above it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-91c4931ade :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_answer :: RELATED :: Calls it for a stored entry.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-91c4931ade :: unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: RELATED :: The launch steps above it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-91c4931ade :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_launch_with_files :: UNRELATED :: Record builders and entry points.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-91c4931ade :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_record :: UNRELATED :: Record builders and entry points.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-91c4931ade :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Record builders and entry points.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-91c4931ade :: unified-headless-wrapper-builder:uhw_kernel.control_api.create_application :: UNRELATED :: Record builders and entry points.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-91c4931ade :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main :: UNRELATED :: Record builders and entry points.
-RULING unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: DISTINCT It says from the policy and the stored verdict whether to launch, refuse or try. :: reuse-receipt: 27397f6d9e8d1c50 :: search: rs-91c4931ade
-REUSE-OUTCOME 27397f6d9e8d1c50 :: rs-91c4931ade :: WROTE_NEW the launch decision of an entry :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-3fde9fce91 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: RELATED :: The launch steps above it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-3fde9fce91 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_answer :: RELATED :: Calls it for a stored entry.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-3fde9fce91 :: unified-headless-wrapper-builder:uhw_kernel.vetting.VettingAnswer :: RELATED :: The answer type built from its result.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-3fde9fce91 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.ask_vetting :: RELATED :: The launch steps above it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-3fde9fce91 :: unified-headless-wrapper-builder:uhw_kernel.vetting.is_judged :: RELATED :: Tests for either verdict, while this separates them and reads the policy.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-3fde9fce91 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_launch_with_files :: UNRELATED :: Record builders and entry points.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-3fde9fce91 :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_record :: UNRELATED :: Record builders and entry points.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-3fde9fce91 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Record builders and entry points.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-3fde9fce91 :: unified-headless-wrapper-builder:uhw_kernel.control_api.create_application :: UNRELATED :: Record builders and entry points.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: rs-3fde9fce91 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main :: UNRELATED :: Record builders and entry points.
+RULING unified-headless-wrapper-builder:uhw_kernel.vetting.decide_at_launch :: DISTINCT It says from the policy and the stored verdict whether to launch, refuse or try. :: reuse-receipt: a3495f63021e9e02 :: search: rs-3fde9fce91
+REUSE-OUTCOME a3495f63021e9e02 :: rs-3fde9fce91 :: WROTE_NEW the launch decision of an entry :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `vetting.decide_verdict`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-fbb40d461a :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.compare_vetting_reply :: UNRELATED :: Reply checks and configuration readers.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-fbb40d461a :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: Reply checks and configuration readers.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-fbb40d461a :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: Reply checks and configuration readers.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-fbb40d461a :: unified-headless-wrapper-builder:uhw_kernel.persona_name.NameRefused.__init__ :: UNRELATED :: Reply checks and configuration readers.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-fbb40d461a :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.read_evidence :: RELATED :: Calls it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-fbb40d461a :: unified-headless-wrapper-builder:uhw_kernel.vetting_trial.compare_tools :: RELATED :: Makes the comparison it reads.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-fbb40d461a :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.probe_and_store :: UNRELATED :: Reply checks and configuration readers.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-fbb40d461a :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager._get_typed_value :: UNRELATED :: Reply checks and configuration readers.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-fbb40d461a :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.exists :: UNRELATED :: Reply checks and configuration readers.
-RULING unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: DISTINCT It decides a trial's verdict from the three checks. :: reuse-receipt: 7d917f802612713d :: search: rs-fbb40d461a
-REUSE-OUTCOME 7d917f802612713d :: rs-fbb40d461a :: WROTE_NEW the verdict of a trial :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-6e95d65370 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.read_evidence :: RELATED :: Calls it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-6e95d65370 :: unified-headless-wrapper-builder:uhw_kernel.vetting.TrialOutcome :: RELATED :: The outcome type built from its result.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-6e95d65370 :: unified-headless-wrapper-builder:uhw_kernel.vetting_trial.find_shell_call :: UNRELATED :: Pick evidence from frames and records.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-6e95d65370 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: RELATED :: The trial that ends in such a verdict.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-6e95d65370 :: unified-headless-wrapper-builder:uhw_kernel.vetting_trial.find_gate_asks :: UNRELATED :: Pick evidence from frames and records.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-6e95d65370 :: unified-headless-wrapper-builder:uhw_kernel.builtin_tools.compare_vetting_reply :: UNRELATED :: Reply checks and configuration readers.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-6e95d65370 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: Reply checks and configuration readers.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-6e95d65370 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: Reply checks and configuration readers.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-6e95d65370 :: unified-headless-wrapper-builder:uhw_kernel.vetting_trial.read_hook_state :: RELATED :: Classes the hook evidence that one of its checks is told.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-6e95d65370 :: unified-headless-wrapper-builder:uhw_kernel.vetting_trial.compare_tools :: RELATED :: Makes the comparison it reads.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-6e95d65370 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.probe_and_store :: UNRELATED :: Reply checks and configuration readers.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-6e95d65370 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager._get_typed_value :: UNRELATED :: Reply checks and configuration readers.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: rs-6e95d65370 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.exists :: UNRELATED :: Reply checks and configuration readers.
+RULING unified-headless-wrapper-builder:uhw_kernel.vetting.decide_verdict :: DISTINCT It decides a trial's verdict from the three checks. :: reuse-receipt: 19a7311279c93077 :: search: rs-6e95d65370
+REUSE-OUTCOME 19a7311279c93077 :: rs-6e95d65370 :: WROTE_NEW the verdict of a trial :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `vetting.find_previous_interrupt`
@@ -107,20 +110,21 @@ REUSE-OUTCOME aa1fc196ff1896db :: rs-b6cb1cdad2 :: WROTE_NEW the spawn reason of
 
 ## `vetting.find_version_by_program_key`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-1d97b59e25 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: UNRELATED :: Other engine listings and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-1d97b59e25 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: UNRELATED :: Other engine listings and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-1d97b59e25 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_version :: RELATED :: Calls it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-1d97b59e25 :: unified-headless-wrapper-builder:uhw_kernel.cli.list_engines :: UNRELATED :: Other engine listings and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-1d97b59e25 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Other engine listings and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-1d97b59e25 :: unified-headless-wrapper-builder:uhw_kernel.config.utility_stand_in.register_stand_in :: UNRELATED :: Other engine listings and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-1d97b59e25 :: unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_quiet_turn :: UNRELATED :: Other engine listings and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-1d97b59e25 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager._scan_and_update_keys :: UNRELATED :: Other engine listings and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-1d97b59e25 :: unified-headless-wrapper-builder:uhw_kernel.control_api.identify_caller :: UNRELATED :: Other engine listings and unrelated steps.
-RULING unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: DISTINCT It finds the judged version made from this very program file. :: reuse-receipt: fda6cc4d0498643e :: search: rs-1d97b59e25
-REUSE-OUTCOME fda6cc4d0498643e :: rs-1d97b59e25 :: WROTE_NEW the version behind a program key :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-21a987e84b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: UNRELATED :: Other engine listings and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-21a987e84b :: unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: RELATED :: Supplies the data it searches.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-21a987e84b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: UNRELATED :: Other engine listings and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-21a987e84b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_version :: RELATED :: Calls it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-21a987e84b :: unified-headless-wrapper-builder:uhw_kernel.vetting.read_program_key :: RELATED :: Builds the key it is given.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-21a987e84b :: unified-headless-wrapper-builder:uhw_kernel.cli.list_engines :: UNRELATED :: Other engine listings and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-21a987e84b :: unified-headless-wrapper-builder:uhw_kernel.vetting.is_judged :: RELATED :: The test it applies to each entry.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-21a987e84b :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Other engine listings and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-21a987e84b :: unified-headless-wrapper-builder:uhw_kernel.config.utility_stand_in.register_stand_in :: UNRELATED :: Other engine listings and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-21a987e84b :: unified-headless-wrapper-builder:uhw_kernel.launch_outcome.is_quiet_turn :: UNRELATED :: Other engine listings and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-21a987e84b :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager._scan_and_update_keys :: UNRELATED :: Other engine listings and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: rs-21a987e84b :: unified-headless-wrapper-builder:uhw_kernel.control_api.identify_caller :: UNRELATED :: Other engine listings and unrelated steps.
+RULING unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: DISTINCT It finds the judged version made from this very program file. :: reuse-receipt: 1734e4592da9cd72 :: search: rs-21a987e84b
+REUSE-OUTCOME 1734e4592da9cd72 :: rs-21a987e84b :: WROTE_NEW the version behind a program key :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `vetting.find_vetted_engines_path`
@@ -193,37 +197,39 @@ REUSE-OUTCOME fed69e874af6b02f :: rs-6ea1633287 :: REUSED unified-headless-wrapp
 
 ## `vetting.record_verdict`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-f4422b5b7b :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_precise_time :: UNRELATED :: Time formats, host steps and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-f4422b5b7b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: RELATED :: Calls it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-f4422b5b7b :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_moment :: UNRELATED :: Time formats, host steps and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-f4422b5b7b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: Time formats, host steps and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-f4422b5b7b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_forced_vetting :: UNRELATED :: Time formats, host steps and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-f4422b5b7b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: Time formats, host steps and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-f4422b5b7b :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Time formats, host steps and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-f4422b5b7b :: unified-headless-wrapper-builder:uhw_kernel.inbox.render_envelope :: UNRELATED :: Time formats, host steps and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-f4422b5b7b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: Time formats, host steps and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-f4422b5b7b :: unified-headless-wrapper-builder:uhw_kernel.vetting.find_previous_interrupt :: UNRELATED :: Time formats, host steps and wiring.
-RULING unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: DISTINCT It writes the verdict's fields on a version's entry through change_entry and keeps what the tool gate wrote. :: reuse-receipt: 3be5a2bd42f3aff2 :: search: rs-f4422b5b7b
-REUSE-OUTCOME 3be5a2bd42f3aff2 :: rs-f4422b5b7b :: WROTE_NEW the storing of a trial's verdict :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: RELATED :: The writer it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_time :: RELATED :: Formats the time it stores.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_precise_time :: UNRELATED :: Time formats, host steps and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: RELATED :: Calls it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_application_time :: UNRELATED :: Formats a time for the shim.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_moment :: UNRELATED :: Time formats, host steps and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: Time formats, host steps and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_forced_vetting :: UNRELATED :: Time formats, host steps and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.vetting.TrialOutcome :: UNRELATED :: The outcome type.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.read_evidence :: UNRELATED :: Reads a trial's evidence and stores no verdict.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: Time formats, host steps and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Time formats, host steps and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.inbox.render_envelope :: UNRELATED :: Time formats, host steps and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: Time formats, host steps and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: rs-bf256f00ce :: unified-headless-wrapper-builder:uhw_kernel.vetting.find_previous_interrupt :: UNRELATED :: Time formats, host steps and wiring.
+RULING unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: DISTINCT It writes the verdict's fields on a version's entry through change_entry and keeps what the tool gate wrote. :: reuse-receipt: c355d6f60252ecb9 :: search: rs-bf256f00ce
+REUSE-OUTCOME c355d6f60252ecb9 :: rs-bf256f00ce :: WROTE_NEW the storing of a trial's verdict :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `vetting.rewrite_program_key`
 
-The lookup answered `BUDGET_SPENT` and left 50 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-03525f8a7b :: unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: RELATED :: The writer and the test it uses.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-03525f8a7b :: unified-headless-wrapper-builder:uhw_kernel.vetting.is_judged :: RELATED :: The writer and the test it uses.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-03525f8a7b :: unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: UNRELATED :: Other vetting reads and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-03525f8a7b :: unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: UNRELATED :: Other vetting reads and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-03525f8a7b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: Other vetting reads and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-03525f8a7b :: unified-headless-wrapper-builder:uhw_kernel.turn_end.decide_turn_end :: UNRELATED :: Other vetting reads and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-03525f8a7b :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge.judge_turn_end :: UNRELATED :: Other vetting reads and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-03525f8a7b :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: Other vetting reads and unrelated steps.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-03525f8a7b :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Other vetting reads and unrelated steps.
-RULING unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: DISTINCT It rewrites only the program key of a judged entry. :: reuse-receipt: 039335b080d6cee7 :: search: rs-03525f8a7b
-REUSE-OUTCOME 039335b080d6cee7 :: rs-03525f8a7b :: WROTE_NEW the refresh of a judged version's program key :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-5c32f1985b :: unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: RELATED :: The writer and the test it uses.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-5c32f1985b :: unified-headless-wrapper-builder:uhw_kernel.vetting.is_judged :: RELATED :: The writer and the test it uses.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-5c32f1985b :: unified-headless-wrapper-builder:uhw_kernel.vetting.find_version_by_program_key :: UNRELATED :: Other vetting reads and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-5c32f1985b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_version :: UNRELATED :: Reads a version and calls this, and rewrites no key itself.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-5c32f1985b :: unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: UNRELATED :: Other vetting reads and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-5c32f1985b :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: Other vetting reads and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-5c32f1985b :: unified-headless-wrapper-builder:uhw_kernel.turn_end.decide_turn_end :: UNRELATED :: Other vetting reads and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-5c32f1985b :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge.judge_turn_end :: UNRELATED :: Other vetting reads and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-5c32f1985b :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: Other vetting reads and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: rs-5c32f1985b :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Other vetting reads and unrelated steps.
+RULING unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: DISTINCT It rewrites only the program key of a judged entry. :: reuse-receipt: 5a01c99ea1fb26be :: search: rs-5c32f1985b
+REUSE-OUTCOME 5a01c99ea1fb26be :: rs-5c32f1985b :: WROTE_NEW the refresh of a judged version's program key :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```

@@ -74,17 +74,15 @@ REUSE-OUTCOME a3f3acbb1d9ba34d :: rs-f5d560be10 :: WROTE_NEW the verdict when th
 
 ## `shim.jetski_family_hook.build_request`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: rs-88a716adc3 :: unified-headless-wrapper-builder:uhw_kernel.api.GateBody :: RELATED :: The kernel's type for the body it sends.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: rs-88a716adc3 :: unified-headless-wrapper-builder:uhw_kernel.launch.build_spawn_environment :: UNRELATED :: Launch and start work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: rs-88a716adc3 :: unified-headless-wrapper-builder:uhw_kernel.__main__.run_start_checks :: UNRELATED :: Launch and start work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: rs-88a716adc3 :: unified-headless-wrapper-builder:uhw_kernel.__main__.main :: UNRELATED :: Launch and start work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: rs-88a716adc3 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: RELATED :: Calls it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: rs-88a716adc3 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.find_state_folder :: UNRELATED :: Launch and start work.
-RULING unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: DISTINCT It builds the headers and body of the gate request from the payload, environment and kept lines. :: reuse-receipt: 56c5d758c5a16489 :: search: rs-88a716adc3
-REUSE-OUTCOME 56c5d758c5a16489 :: rs-88a716adc3 :: WROTE_NEW the shim's gate request :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: rs-94fe179073 :: unified-headless-wrapper-builder:uhw_kernel.api.GateBody :: RELATED :: The kernel's type for the body it sends.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: rs-94fe179073 :: unified-headless-wrapper-builder:uhw_kernel.launch.build_spawn_environment :: UNRELATED :: Launch and start work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: rs-94fe179073 :: unified-headless-wrapper-builder:uhw_kernel.__main__.run_start_checks :: UNRELATED :: Launch and start work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: rs-94fe179073 :: unified-headless-wrapper-builder:uhw_kernel.__main__.main :: UNRELATED :: Launch and start work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: rs-94fe179073 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: RELATED :: Calls it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: rs-94fe179073 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.find_state_folder :: UNRELATED :: Launch and start work.
+RULING unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_request :: DISTINCT It builds the headers and body of the gate request from the payload, environment and kept lines. :: reuse-receipt: 432ecabc4ef3be1d :: search: rs-94fe179073
+REUSE-OUTCOME 432ecabc4ef3be1d :: rs-94fe179073 :: WROTE_NEW the shim's gate request :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `shim.jetski_family_hook.build_state_folder`
@@ -286,25 +284,23 @@ REUSE-OUTCOME 554567676103aa05 :: rs-aff6ca96b6 :: WROTE_NEW the shim's main :: 
 
 ## `shim.jetski_family_hook.must_record_at_start`
 
-The lookup answered `BUDGET_SPENT` and left 50 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_unreachable_decision :: RELATED :: The reading it calls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_policy :: UNRELATED :: Gate answers, settings and decisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.__main__.build_gate_allows_record :: RELATED :: Builds the record when this is true.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_gate_answer :: UNRELATED :: Gate answers, settings and decisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.AdmissionConfiguration :: UNRELATED :: Gate answers, settings and decisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.session.Session.get_setting_in_force :: UNRELATED :: Gate answers, settings and decisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.gate.Decision :: UNRELATED :: Gate answers, settings and decisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_policy_verdict :: UNRELATED :: Gate answers, settings and decisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.config.kernel_settings.read_kernel_settings :: UNRELATED :: Gate answers, settings and decisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: UNRELATED :: Gate answers, settings and decisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.turn_end.decide_turn_end :: UNRELATED :: Gate answers, settings and decisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Gate answers, settings and decisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.gate.build_unreachable_record :: UNRELATED :: Gate answers, settings and decisions.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-70b4271c5e :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: UNRELATED :: Gate answers, settings and decisions.
-RULING unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: DISTINCT It asks whether the configured word reads as allow, which decides the start record. :: reuse-receipt: a6a0bf48e1eb7c7f :: search: rs-70b4271c5e
-REUSE-OUTCOME a6a0bf48e1eb7c7f :: rs-70b4271c5e :: WROTE_NEW the test that an allowing gate is recorded :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_unreachable_decision :: RELATED :: The reading it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_policy :: UNRELATED :: Gate answers, settings and decisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.__main__.build_gate_allows_record :: RELATED :: Builds the record when this is true.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.AdmissionConfigurationReader._read_pairs :: UNRELATED :: Reads every configured pair and decides nothing of the gate record.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.collect_records_at_start :: RELATED :: Collects the kept lines at a start, beside which this decides whether an allowing gate is recorded.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.choose_readers :: UNRELATED :: Chooses the trust gate's readers.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_gate_answer :: UNRELATED :: Gate answers, settings and decisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.AdmissionConfiguration :: UNRELATED :: Gate answers, settings and decisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.get_setting_in_force :: UNRELATED :: Gate answers, settings and decisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.gate.Decision :: UNRELATED :: Gate answers, settings and decisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.turn_end.decide_turn_end :: UNRELATED :: Gate answers, settings and decisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Gate answers, settings and decisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.gate.build_unreachable_record :: UNRELATED :: Gate answers, settings and decisions.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: rs-ee88522500 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: UNRELATED :: Gate answers, settings and decisions.
+RULING unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.must_record_at_start :: DISTINCT It asks whether the configured word reads as allow, which decides the start record. :: reuse-receipt: 7c979bab0a6bebf7 :: search: rs-ee88522500
+REUSE-OUTCOME 7c979bab0a6bebf7 :: rs-ee88522500 :: WROTE_NEW the test that an allowing gate is recorded :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `shim.jetski_family_hook.read_application_time`
@@ -421,26 +417,23 @@ REUSE-OUTCOME 46db340cc3242e83 :: rs-8ac65b212d :: WROTE_NEW the hook limit :: 9
 
 ## `shim.jetski_family_hook.run`
 
-The lookup answered `BUDGET_SPENT` and left 28 of 128 entries unchecked.
-
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.launch.LaunchRefused.__init__ :: UNRELATED :: Refusal, parsing and construction symbols.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_policy_verdict :: RELATED :: Steps it calls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.persona_host._Clock.monotonic :: UNRELATED :: Refusal, parsing and construction symbols.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.read_frame_text :: UNRELATED :: Refusal, parsing and construction symbols.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_verdict :: RELATED :: Steps it calls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.DeadlineReached :: UNRELATED :: Refusal, parsing and construction symbols.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_reset_seconds :: UNRELATED :: Refusal, parsing and construction symbols.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.await_answer :: RELATED :: Steps it calls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.claim_kept_lines :: RELATED :: Steps it calls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.cli.print_refusal :: UNRELATED :: Refusal, parsing and construction symbols.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.quick_smoke_test :: UNRELATED :: Refusal, parsing and construction symbols.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main :: RELATED :: The entry point that calls it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.__init__ :: UNRELATED :: Refusal, parsing and construction symbols.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.__init__ :: UNRELATED :: Refusal, parsing and construction symbols.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-7b25f468fa :: unified-headless-wrapper-builder:uhw_kernel.launch.build_spawn_environment :: UNRELATED :: Refusal, parsing and construction symbols.
-RULING unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: DISTINCT It is the shim's whole body, joining policy, deadline, claim, request, wait, verdict and kept line. :: reuse-receipt: 693c09bc2fcedee7 :: search: rs-7b25f468fa
-REUSE-OUTCOME 693c09bc2fcedee7 :: rs-7b25f468fa :: WROTE_NEW the shim's run :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.launch.LaunchRefused.__init__ :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.send_over_socket :: RELATED :: Steps it calls through its parameters and its policy read.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main :: RELATED :: The entry point that calls it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_policy_verdict :: RELATED :: Steps it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_policy :: RELATED :: Steps it calls through its parameters and its policy read.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_application_time :: RELATED :: Supplies the time its caller passes in.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.read_frame_text :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_verdict :: RELATED :: Steps it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.DeadlineReached :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.parse_reset_seconds :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.quick_smoke_test :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.__init__ :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.DescriptorStore.__init__ :: UNRELATED :: Refusal, parsing and construction symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: rs-6940775608 :: unified-headless-wrapper-builder:uhw_kernel.launch.build_spawn_environment :: UNRELATED :: Refusal, parsing and construction symbols.
+RULING unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.run :: DISTINCT It is the shim's whole body, joining policy, deadline, claim, request, wait, verdict and kept line. :: reuse-receipt: 864c93108c7b62a8 :: search: rs-6940775608
+REUSE-OUTCOME 864c93108c7b62a8 :: rs-6940775608 :: WROTE_NEW the shim's run :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `shim.jetski_family_hook.send_over_socket`
