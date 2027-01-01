@@ -17,7 +17,7 @@ from typing import Callable, Optional
 from uhw_kernel.command_parts import list_judged_parts, list_program_words, split_words
 from uhw_kernel.file_reading import NotPlainFile, read_plain_text
 from uhw_kernel.gate import ASK, ENFORCE, MODE_ORDER
-from uhw_kernel.rendered_places import list_rendered_places
+from uhw_kernel.rendered_places import MANDATE_LIMIT, list_rendered_places
 
 CONTRACT, REVISION = "trust-gate.contract-1", 5
 
@@ -408,11 +408,12 @@ def read_text_file( path ):
 
     Ensures:
         - The file is read by `file_reading.read_plain_text`, so a pipe is not waited for.
+        - A file with a second name or over `MANDATE_LIMIT` bytes is refused, as a mandates file is.
 
     Raises:
         - OSError when nothing has the name, it is no plain file or it cannot be read; ValueError for bytes that are not UTF-8
     """
-    try: data = read_plain_text( None, path )
+    try: data = read_plain_text( None, path, size_limit=MANDATE_LIMIT, single_name=True )
     except NotPlainFile as refusal: raise OSError( errno.EINVAL, f"no plain file that can be read: {refusal.found}" ) from None
     if data is None: raise FileNotFoundError( errno.ENOENT, os.strerror( errno.ENOENT ) )
     return data.decode( "utf-8" )
@@ -472,6 +473,7 @@ def build_persona_bounds( row, home, key_file, main_checkout, read_text=read_tex
         - `find_branch()` gives the branch checked out in the worktree, or None while it is detached; it reads the worktree's `.git` and the git folder's `HEAD` through `read_text` and starts no program, git included.
           A `HEAD` that names a ref outside `refs/heads/` gives the text after `ref: `.
         - `.git` and `HEAD` are read only as plain files, no link followed, and a `.git` folder only when it is no link.
+        - `read_text_file` also refuses a file with a second name or over 1 MiB.
         - A `gitdir:` is accepted only under the main checkout's `.git/worktrees/`, and no error quotes what was read.
 
     Raises:

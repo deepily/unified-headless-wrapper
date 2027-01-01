@@ -183,6 +183,25 @@ def test_a_head_that_is_no_plain_file_is_refused( tmp_path, kind, case ):
     with pytest.raises( RuntimeError ): find_branch_of( tree, tmp_path / "main" )
 
 
+@pytest.mark.parametrize( "case", ( "a second name", "over 1 MiB" ) )
+@pytest.mark.parametrize( "name", ( ".git", "a normal HEAD", "a linked HEAD" ) )
+def test_a_git_file_with_a_second_name_or_over_one_mebibyte_is_refused( tmp_path, name, case ):
+    """Ensures: `.git` and `HEAD` are held to the mandates files' two limits."""
+    if name == "a normal HEAD":
+        tree = tmp_path / "t"
+        build_checkout( tree, "ref: refs/heads/wip\n" )
+        target = tree / ".git" / "HEAD"
+    else:
+        admin  = build_admin( tmp_path / "main", "ref: refs/heads/wip\n" )
+        tree   = build_linked_tree( tmp_path / "t", "", f"gitdir: {admin}\n" )
+        target = tmp_path / "t" / ".git" if name == ".git" else admin / "HEAD"
+    assert find_branch_of( tree, tmp_path / "main" ) == "wip"
+    if case == "a second name": os.link( target, tmp_path / "second" )
+    else: target.write_text( target.read_text() + " " * 1_048_576 )
+    with pytest.raises( RuntimeError, match="second name" if case == "a second name" else "larger than 1 MiB" ):
+        find_branch_of( tree, tmp_path / "main" )
+
+
 @pytest.mark.parametrize( "pointer, head", (
     ( b"made-up-secret\n", None ), ( b"made-up-secret\xff", None ), ( b"gitdir: made-up-secret\x00\n", None ),
     ( None, b"made-up-secret\n" ), ( None, b"made-up-secret\xff" ) ) )
