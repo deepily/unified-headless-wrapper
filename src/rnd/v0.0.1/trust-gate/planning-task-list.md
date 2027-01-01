@@ -11,8 +11,8 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 13 | | 13 |
 | Register items | 7 | 6 | 13 |
-| Rows of "Outstanding actions" | 102 | 22 | 124 |
-| Planning sessions in the session log | 30 | | 30 |
+| Rows of "Outstanding actions" | 106 | 22 | 128 |
+| Planning sessions in the session log | 31 | | 31 |
 
 ## 1. The stages
 
@@ -83,9 +83,6 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
 | [ ] | 107 | The file rule (TG-Item-11): put its three decisions in a sitting of their own, and allow one short turn on a real engine first | Rick (the turn; then three decisions), then a trust-gate session | the kernel's build phase 8 (its seventh bootstrap test); before a persona is trusted with its own hook file |
-| [ ] | 120 | A linked parent folder of a hidden name: should the box refuse the launch with its own text? Found by the kernel's builder's persona and measured by Mr | Rick, then a trust-gate session and Mr. Radio | none: nothing leaks; before a host whose home folder holds such a link runs the box |
-| [ ] | 121 | A writable folder above the worktree's parent defeats the hold on the rendered places | Rick, then a trust-gate session and Mr. Radio | before `kernel gate box shared writable folders` is given a value on any host |
-| [ ] | 122 | A link inside a held folder, left from a run before the hold, can still be written through (the builder's log, item 16): a persona that once made `.agents/hooks.json` a link to a file it can write keeps that… | a kernel session, by handoff; then a trust-gate session | before the box is switched on for real work |
 | [ ] | 123 | Three more ways a persona might end or weaken its gate for a run, read in the engine's own guide and not measured: a measurement that spends an engine's turns, on Rick's word | Rick (the turns), then a trust-gate session; the kernel's root for wha | before the gap is struck; before a persona is trusted under `acts` |
 | [ ] | 27 | Put again what an opaque act does (refused today, enforce mode) when the kernel's ticket store is built | Rick | the ticket store |
 | [ ] | 6 | File a lupin ticket for approval tickets as an ask category of the prediction engine | Rick | TG-Item-5; it waits on the kernel's ticket store |
@@ -100,7 +97,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 |---|---|---|---|---|
 | [ ] | 60 | Carry what the review of the plain reader's plan left for the workflow to planning-is-prompting (PiP) and to lupin: every seat's posts to the commons were refused (permission denied on lupin's `io/commons`)… | Rick | none |
 | [ ] | 42 | Carry the review's five workflow notes to planning-is-prompting (PiP): say at step 0 who edits the plan when the author is a builder; the commons was not writable from the manager's seat; ask reviewers to… | Rick | none |
-| [ ] | 64 | The decision log of the third stage: 109 details, lines 96 to 109 logged by the twenty-sixth session (2026-12-18); 95 before it, lines 93 to 95 by the twenty-fourth (33 before the eighteenth session, which… | planning keeps it; the builder's readings are carried in at each openi | none |
+| [ ] | 64 | The decision log of the third stage: 158 details as of 2027-01-01 (lines 149 to 158 logged by the thirty-second session; 143 to 148 by the thirty-first; 110 to 142 between) | planning keeps it; the builder's readings are carried in at each openi | none |
 | [ ] | 66 | What still waits on a ruling of Rick's, after the screening of 2026-12-16: three things, each on the trust gate's protected list; none is ripe | Rick, in a session | as each row says |
 
 ### Not yet placed
@@ -108,9 +105,12 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
 | [ ] | 114 | The snapshot before a discard, the trust gate's part: the plan of the rule's change, and two decisions for Rick | a trust-gate session, then Rick; after the kernel's root answers | none; the gap closes without it, and until it is built the six discards are refused as today |
-| [ ] | 124 | One page for Rick, five clicks: four on the amendment drafted tonight and Mr | Rick, in a session (five clicks), then a trust-gate session and Mr. Ra | before anything of the amendment is built |
+| [ ] | 125 | Three cases that still launch, for Rick: each a refusal of the box | Rick, on Mr. Radio's card or in a session; then a trust-gate session a | before the box is switched on for real work |
+| [ ] | 126 | On the development server, see that no writable folder of a boxed persona is a link or lies below one (the checkout lies under `/mnt/DATA01/include/`): where one is, every boxed launch there is refused with… | Mr. Radio, or Rick on the development server; then a trust-gate sessio | before the box's line is set to `true` on the development server |
+| [ ] | 127 | Name the reference's commit in `src/captures/tg_box_agreement.py` and file the run | a trust-gate session, after Rick's word to commit | before Rick's word at the stop (row 128), or with it |
+| [ ] | 128 | The stop of the box's build of rows 120 to 124 (`a2d00ff`) | Rick, on Mr. Radio's card | before anything more of the box is built |
 
-## 5. Finished rows (102)
+## 5. Finished rows (106)
 
 | | Row | Task | Last dated |
 |---|---|---|---|
@@ -216,8 +216,12 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 116 | Rick approves the builder's one-page plan; then, after the push, planning sends Mr | 2026-12-21 |
 | [x] | 117 | The builder's stop for the hold, the three forms and the seven cases (the plan of 2026-12-21, approved by Rick at 18:45) | 2026-12-30 |
 | [x] | 119 | The file rule's refusal text: Rick's click. The text ruled on 2026-11-06 holds a word Rick withdrew for planning-is-prompting (PiP) on 2026-12-21 ("`kernel_owned_file: <path> is rendered by the kernel at… | 2026-12-30 |
+| [x] | 120 | A linked parent folder of a hidden name: should the box refuse the launch with its own text? Found by the kernel's builder's persona and measured by Mr | 2026-12-30 |
+| [x] | 121 | A writable folder above the worktree's parent defeats the hold on the rendered places | 2026-12-30 |
+| [x] | 122 | A link inside a held folder, left from a run before the hold, can still be written through (the builder's log, item 16): a persona that once made `.agents/hooks.json` a link to a file it can write keeps that… | 2026-12-30 |
+| [x] | 124 | One page for Rick, five clicks: four on the amendment drafted tonight and Mr | 2026-12-30 |
 
-## 6. The sessions in the session log (30)
+## 6. The sessions in the session log (31)
 
 | | When | What it did |
 |---|---|---|
@@ -251,3 +255,4 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 2026-12-21 (twenty-ninth session of this root, 18:09 to 19:05 and 21:02 to 21:15, US East Coast) | The recording of the page of 2026-12-18 (rows 104, 105 and 71) |
 | [x] | 2026-12-30 (thirtieth session of this root, 11:17 to 13:40, US East Coast) | A summary for Rick; the builder's stop for the hold, the three forms and the seven cases passed on his word (row 117, struck). put: 1, logged: 0. |
 | [x] | 2026-12-30 (thirty-first session of this root, 17:00 to 17:45 and 23:58 to 00:40, US East Coast) | Row 123 measured with no model judgment in the test: two of three ways hold; rows 120, 121 and the machine-wide hook file ruled, three as recommended; the amendment drafted. put: 3, logged: 6. |
+| [x] | 2026-12-31 to 2027-01-01 (thirty-second session of this root, 23:36 to 01:00 and 10:52 to 11:09, US East Coast) | Rick's card rulings recorded and the draft mark lifted (rows 120, 121, 122 and 124, struck); planning's check of the box's build finds nothing. put: 3, logged: 10. |

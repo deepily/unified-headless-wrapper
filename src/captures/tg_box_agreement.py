@@ -54,12 +54,12 @@ sys.dont_write_bytecode = True                # nothing is written into the buil
 HERE_FOLDER = os.path.dirname( os.path.abspath( __file__ ) )
 ROOT        = os.path.dirname( os.path.dirname( HERE_FOLDER ) )
 
-COMPARISONS_EXPECTED = 105                    # 33 fake cases and the test VM's own two, each with the three engine lines (87 at the hold's stop: 27 fake cases; 72 at the box's stop: 22)
-REFUSED_EXPECTED     = 75                     # 20 refusing cases with the three engine lines, and the empty line on the 15 others (61 at the hold's stop: 16 and 13; 48 at the box's stop: 12 and 12)
+COMPARISONS_EXPECTED = 174                    # 56 fake cases and the test VM's own two, each with the three engine lines (105 at the file rule's stop: 33 fake cases; 87 at the hold's stop: 27 fake cases; 72 at the box's stop: 22)
+REFUSED_EXPECTED     = 140                    # 41 refusing cases with the three engine lines, and the empty line on the 17 others (75 at the file rule's stop: 20 and 15; 61 at the hold's stop: 16 and 13; 48 at the box's stop: 12 and 12)
 REFERENCE_COMMIT     = "f5dea54"              # the commit that holds the box's reference the build copies: the amendment of 2026-12-30, the rendered places held (`4372801` until then: the hold on the folder of branches)
                                               # (trust-gate row 113; `625b11d` and the amendment of 2026-12-17, "### 6. The reference, repaired", at the box's stop)
-REFERENCE_HEAD       = "### 4. The reference, with the rendered places held"
-REFERENCE_END        = "\n### 5. "            # the heading after the reference's two blocks
+REFERENCE_HEAD       = "### 7. The reference, with the cards' rulings"        # the amendment of 2027-01-01 (trust-gate row 124); "### 4. The reference, with the rendered places held" until then
+REFERENCE_END        = "\n### 8. "            # the heading after the reference's two blocks
 SPEC                 = os.path.join( ROOT, "src", "rnd", "v0.0.1", "trust-gate", "specs", "2026.12.16-the-boxs-writable-and-hidden-lists-spec.md" )
 PACKAGE              = os.path.join( "src", "uhw_trust_gate" )
 LOG_ASIDE            = ":(exclude)src/uhw_trust_gate/BUILD.md"          # the builder's log is in the package; a commit of the log alone is not the build's
@@ -73,15 +73,22 @@ SEEDS                = ( "word", "length", "text", "silent", "raises" )
 class FakeHost:
     """A host that holds the files and folders it is given (the reference's tests' `FakeHost`, without its base)."""
 
-    def __init__( self, files=(), folders=(), programs=( "bwrap", ), number=1001, links=() ):
-        """Keep what exists."""
+    def __init__( self, files=(), folders=(), programs=( "bwrap", ), number=1001, links=(), twice=(), closed=(), unlisted=() ):
+        """Keep what exists; `twice` are files with a second name, `closed` folders not entered, `unlisted` folders not listed."""
         self.files, self.folders, self.programs, self.number, self.links = set( files ), set( folders ), set( programs ), number, set( links )
+        self.twice, self.closed, self.unlisted = set( twice ), set( closed ), set( unlisted )
+
+    def count_names( self, path ):   return 2 if path in self.twice else 1
+    def can_enter( self, folder ):   return folder not in self.closed
 
     def is_file( self, path ):       return path in self.files
     def is_folder( self, path ):     return path in self.folders
     def is_link( self, path ):       return path in self.links
     def exists( self, path ):        return path in self.files or path in self.folders
-    def list_names( self, folder ):  return sorted( os.path.basename( path ) for path in self.files | self.folders | self.links if os.path.dirname( path ) == folder )
+    def list_names( self, folder ):
+        """Return the names directly inside a folder, in order; a folder that is not listed raises as the host does."""
+        if folder in self.unlisted: raise PermissionError( 13, "Permission denied" )
+        return sorted( os.path.basename( path ) for path in self.files | self.folders | self.links if os.path.dirname( path ) == folder )
     def find_program( self, name ):  return f"/usr/bin/{name}" if name in self.programs else None
     def get_user_number( self ):     return self.number
 
@@ -94,6 +101,8 @@ def list_fake_cases():
     secrets  = [ "/home/x/.lupin/notification-api.key", "/home/x/.lupin/config", "/home/x/.lupin/cron.env", "/home/x/.lupin/cosa-voice-registration-1.json",
                  "/home/x/.lupin/kernel-owner-address", "/home/x/.git-credentials", "/home/x/.claude/.credentials.json",
                  "/home/x/.gemini/antigravity-cli/antigravity-oauth-token", "/run/docker.sock" ]
+    hooks    = "/home/x/.gemini/config/hooks.json"                       # the machine-wide hook file: held from the amendment of 2026-12-30, evening
+    secrets  = secrets + [ hooks ]                                       # on every host that has files, so that only the cases named for it refuse on it
     others   = [ "/main/.git/hooks", "/main/src/conf/keys", "/home/x/.ssh", "/home/x/.config/gcloud", "/home/x/.docker", "/run/user/1001",
                  "/home/x/.lupin", "/home/x/.lupin/kernel", "/home/x/.claude", "/main", "/srv/u/x/w", "/srv/u/x/s", "/main/.git/refs/heads" ]    # the folder of branches: held from 2026-12-21
     heads, replace = "/main/.git/refs/heads", "/main/.git/refs/replace"
@@ -101,6 +110,9 @@ def list_fake_cases():
     empty    = FakeHost( folders=writable + git[ :1 ] + [ "/home/x/.claude", "/main" ] )
     young    = FakeHost( files=secrets, folders=writable + git[ :3 ] + others + [ "/main/.git/info" ] )      # a repository with no `logs` and no `worktrees` yet
     places   = ( "/w/own/.agents", "/w/own/AGENTS.md" )
+    inside   = [ "/w/own/.agents/hooks.json", "/w/own/.agents/skills/a.md" ]                       # what a protected folder holds, two levels deep
+    held     = lambda **more: FakeHost( files=secrets + [ places[ 1 ] ] + inside, folders=writable + git + others + [ places[ 0 ], "/w/own/.agents/skills" ], **more )
+    linked   = lambda *links: FakeHost( files=secrets, folders=writable + git + others, links=links )
     rendered = FakeHost( files=secrets + [ places[ 1 ] ], folders=writable + git + others + [ places[ 0 ] ] )
     less     = lambda *paths: [ path for path in writable + git + others if path not in paths ]
     facts    = dict( worktree="/w/own", main_checkout="/main", engine_state="/home/x/.gemini/antigravity-cli", home=home,
@@ -143,6 +155,31 @@ def list_fake_cases():
         ( "refused-rendered-deeper",       dict( facts, rendered_places=( "/w/own/.agents/hooks.json", ) ), rendered ),
         ( "refused-rendered-missing",      dict( facts, rendered_places=places ),                          full ),
         ( "refused-rendered-is-link",      dict( facts, rendered_places=places ),                          FakeHost( files=secrets, folders=writable + git + others + [ places[ 0 ] ], links=[ places[ 1 ] ] ) ),
+        # the three of the evening of 2026-12-30: a writable folder that holds the worktree, a linked folder above a hidden name, the machine-wide hook file
+        ( "refused-writable-holds-worktree", dict( facts, worktree="/data/reviews/own" ),                  full ),
+        ( "refused-linked-above-hidden",   facts,                                                          linked( "/home/x/.config" ) ),
+        ( "linked-above-nothing-hidden",   facts,                                                          FakeHost( files=secrets, folders=less( "/home/x/.config/gcloud" ), links=[ "/home/x/.config" ] ) ),
+        ( "refused-hook-file-missing",     facts,                                                          FakeHost( files=secrets[ :-1 ], folders=writable + git + others ) ),
+        ( "refused-hook-file-is-link",     facts,                                                          linked( hooks ) ),
+        ( "refused-hook-file-deeper",      dict( bare, engine_state="/home/x/.claude", shared_folders=( "/home/x/.gemini", ) ), FakeHost( files=secrets, folders=writable + git + others + [ "/home/x/.gemini" ] ) ),
+        ( "other-engine-no-hook-file",     dict( bare, engine_state="/home/x/.claude" ),                   FakeHost( files=secrets[ :-1 ], folders=writable + git + others ) ),
+        # Rick's card rulings (the amendment of 2027-01-01): links, second names and unread folders in a protected place; a linked writable folder
+        ( "protected-content-plain",       dict( facts, rendered_places=places ),                          held() ),
+        ( "refused-content-link",          dict( facts, rendered_places=places ),                          held( links=[ "/w/own/.agents/old.json" ] ) ),
+        ( "refused-content-link-deep",     dict( facts, rendered_places=places ),                          held( links=[ "/w/own/.agents/skills/deep" ] ) ),
+        ( "refused-content-linked-folder", dict( facts, rendered_places=places ),                          held( links=[ "/w/own/.agents/skills" ] ) ),
+        ( "refused-content-first-by-name", dict( facts, rendered_places=places ),                          held( links=[ "/w/own/.agents/skills/z", "/w/own/.agents/zz" ], twice=[ inside[ 0 ] ] ) ),
+        ( "refused-second-name-place",     dict( facts, rendered_places=places ),                          held( twice=[ places[ 1 ] ] ) ),
+        ( "refused-second-name-inside",    dict( facts, rendered_places=places ),                          held( twice=[ inside[ 1 ] ] ) ),
+        ( "refused-second-name-hook-file", facts,                                                          FakeHost( files=secrets, folders=writable + git + others, twice=[ hooks ] ) ),
+        ( "refused-folder-not-entered",    dict( facts, rendered_places=places ),                          held( closed=[ places[ 0 ] ] ) ),
+        ( "refused-folder-not-listed",     dict( facts, rendered_places=places ),                          held( unlisted=[ "/w/own/.agents/skills" ] ) ),
+        ( "refused-inner-not-entered",     dict( facts, rendered_places=places ),                          held( closed=[ "/w/own/.agents/skills" ] ) ),
+        ( "refused-writable-is-link",      facts,                                                          linked( "/data/reviews" ) ),
+        ( "refused-writable-below-link",   facts,                                                          linked( "/data", "/data/reviews" ) ),
+        ( "refused-worktree-below-link",   facts,                                                          linked( "/w" ) ),
+        ( "refused-home-is-link",          facts,                                                          linked( "/home/x" ) ),
+        ( "refused-link-before-compared",  dict( facts, shared_folders=( "/data/reviews", "/etc" ) ),      linked( "/data" ) ),
     ]
 
 

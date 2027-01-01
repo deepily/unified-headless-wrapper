@@ -436,3 +436,17 @@ Rick then took the neighbour found that morning, a script that is a process subs
 **Written.** Two amendments with their references (the box's, 33 tests; the rules', 53), the contract's file at revision 5, the register, the decision log's lines 127 to 138, the builder's one-page plan and note, two handoffs to the kernel's root, the measure's script and the corpus figures' script with their filed outputs. Nothing sent to the builder; nothing committed after 12:59.
 
 **Process.** The measurement was typed for the answer hoped for and gave the other; the typed values made the difference unmistakable. The recording was done while Rick was away, under the rule of 2026-12-16: one thing met a test and was held for him, the refusal's text.
+
+## 2027-01-01 · Rick's card rulings on the box recorded, and the build checked after it was built (trust-gate rows 120, 121, 122 and 124)
+
+**Asked.** To stand by for the trust gate's builder; then, in the morning, where the stream stands, and what planning would ask about the builder's record of Rick's card rulings of the night.
+
+**Read.** The protocol and this root's status page; the inbox, 19 messages of Mr. Radio's; his log's top entries and items 19 to 23; his record of the cards, `io/tmp/2026.12.31-box-evening/rick-rulings.md` in his clone; the build, `src/uhw_trust_gate/box_line.py`; the kernel's `make_shared_hook_file` and `write_whole_file`.
+
+**Found.** The builder had put the page of five clicks to Rick himself, by card, with a sixth question: may he build without planning's plan. Rick said yes to all. A second card gave the wording, in Rick's words: "protected folder", never "rendered place". Three cards ran out; a sixth, at 00:59, approved three more refusals and "a protected file or folder". All of it was built and reviewed by morning. The side effect the third question rested on, a leftover second name if the kernel died while making the hook file, was no longer true of the kernel's code.
+
+**Ruled.** In session: the record of the cards is Rick's as a whole; the text of the link's refusal is the one built. The third question was withdrawn on his own question. By card to the builder: planning checks first, and planning and the builder settle the build between them.
+
+**Written.** The box's lists' spec, its amendment of 2027-01-01, with planning's reference (53 tests) written after the build; the decision log, lines 149 to 158; the agreement script pointed at the new reference, 174 comparisons and none differing; the status page, rows 125 to 128 raised.
+
+**Process.** A ruling can reach the record through the builder when Rick answers the builder's card, and it did here for texts on the protected list. Planning did not record them on the builder's word: it showed Rick the substance on one page and asked whether the record was his. The reference came after the build for the first time; it was written from the rulings, and the agreement run is what ties the two. A watcher on the inbox, a loop that sleeps until the builder writes, let the session stand by for eleven hours at no cost.
