@@ -6,12 +6,12 @@ A refusal under the contract starts one waiting re-spin, so the persona is resta
 Nothing here awaits between reading the vetted-versions file and writing it, so two calls on one event loop cannot post two notices.
 """
 from uhw_kernel import builtin_tools, vetting
+from uhw_kernel.manager_advice import INFO, build_human_card
 
 UNKNOWN_TOOL_RECORD = "gate.unknown_tool"
 UPGRADE_TRIGGER     = "upgrade"
 UNKNOWN_TOOL_RULE   = builtin_tools.UNKNOWN_TOOL_RULE
 CONTRACT_RULE       = "contract"
-CARD_PRIORITY, CARD_TYPE = "low", "info"
 
 
 def build_unknown_tool_card( engine, engine_version, tool, action ):
@@ -25,7 +25,7 @@ def build_unknown_tool_card( engine, engine_version, tool, action ):
         - nothing
     """
     what = f"the action {action} of {tool}" if action else f"the tool {tool}"
-    return { "message": f"A persona met {what} on {engine} {engine_version}; the gate refused it and will not say so again.", "priority": CARD_PRIORITY, "type": CARD_TYPE }
+    return build_human_card( INFO, f"A persona met {what} on {engine} {engine_version}; the gate refused it and will not say so again." )
 
 
 def build_settle_gate( vetted_path, write_kernel_record, post_card, begin_respin ):
