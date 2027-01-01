@@ -8,10 +8,18 @@ Dropped from the copy, and imported under the same names, as the plan of the thi
 - `BoxFacts` and `BoxRefused`, from `contract.py`; with them goes the `dataclass` import, which then has no use.
 
 Added here on Rick's word, and not in the reference:
-- A protected folder that holds a link, at any depth, refuses the launch: `find_linked_content`, which
+- A protected folder that holds a link, at any depth, refuses the launch: `find_content_fault`, which
   `find_rendered_holds` calls after its own checks.
-- The refusals of `find_rendered_holds` say "a protected folder" where the reference says "a rendered place". The names
-  in the code and in the contract stay.
+- The refusals of `find_rendered_holds` say "a protected file or folder" where the reference says "a rendered place".
+  The names in the code and in the contract stay.
+
+Added on Rick's later card for the same task, and not in the reference:
+- A writable folder that is a link, or lies below one, refuses the launch: `find_writable_fault`, before it compares any
+  paths.
+- A protected file, or a machine-wide hook file, that has a second name (a hard link) refuses the launch:
+  `find_content_fault` and `find_machine_wide_holds`, through `Host.count_names`.
+- A protected folder that cannot be listed or entered, at any depth, refuses the launch: `find_content_fault`, through
+  `Host.list_names` and `Host.can_enter`.
 
 Every other place where the copy's words differ from the reference:
 - The reference's own head below is rewrapped into shorter sentences.
@@ -19,7 +27,8 @@ Every other place where the copy's words differ from the reference:
   reworded.
 - `find_linked_parents` has its Requires, Ensures and Raises written out.
 - `find_rendered_holds` has two more lines for the link rule.
-- `find_rendered_holds`, `build_box_options` and `build_boxed_line` name the `OSError` a folder that cannot be listed gives.
+- The Ensures and Raises of the functions above name the added refusals.
+- `build_box_options` and `build_boxed_line` name the `OSError` of a `~/.lupin` that cannot be listed.
 
 The reference's own head follows.
 The box's launch line, whole: reference implementation (the box's writable and hidden lists, ruled 2026-12-16).
@@ -99,6 +108,38 @@ class Host:
     def find_program( self, name ):  return shutil.which( name )
     def get_user_number( self ):     return os.getuid()
 
+    def count_names( self, path ):
+        """
+        Return how many names a file has on this host.
+
+        Requires:
+            - path is an absolute path of a file that exists.
+
+        Ensures:
+            - The link count: above 1 for a file with a hard link. A symbolic link is not followed.
+
+        Raises:
+            - OSError when the file cannot be read.
+        """
+        return os.lstat( path ).st_nlink
+
+    def can_enter( self, folder ):
+        """
+        Return whether the host lets this process enter a folder.
+
+        Requires:
+            - folder is an absolute path.
+
+        Ensures:
+            - True when a name inside the folder can be reached: asked of the host, not read from the mode bits.
+
+        Raises:
+            - Nothing: a refusal by the host is False.
+        """
+        try:             os.stat( os.path.join( folder, "." ) )
+        except OSError:  return False
+        return True
+
 
 def is_under( path, folder ):
     """Return whether path is folder or lies inside it."""
@@ -152,6 +193,10 @@ def find_writable_fault( facts, folders, host ):
     home = os.path.normpath( facts.home )
     for folder in folders:
         if not os.path.isabs( folder ):                             return f"a writable folder is not absolute: {folder}"
+    for folder in folders:                                          # before any comparison: a link gets past paths compared as text
+        links = find_linked_parents( [ folder ], host ) or ( [ folder ] if host.is_link( folder ) else [] )
+        if links:                                                   return f"a writable folder is a link or lies below one: {links[ 0 ]}"
+    for folder in folders:
         if folder in NEVER_WRITABLE or folder == home:              return f"a writable folder is the home folder or a system folder: {folder}"
         if is_under( home, folder ):                                return f"a writable folder holds the home folder: {folder}"
     for folder in facts.shared_folders:
@@ -176,43 +221,54 @@ def find_rendered_holds( facts, host ):
         - Each place is absolute and is a file or a folder directly inside the worktree: the worktree is a mount point of
           the box and cannot be moved aside, so a held place cannot be moved aside with what is above it.
         - No folder returned holds a link: what a link names is not held by the folder's own bind.
+        - No file returned, or held by a returned folder, has a second name: its other name is not held.
+        - Every folder returned, and every folder inside one, can be listed and entered: what is unseen is not checked.
 
     Raises:
-        - BoxRefused when a place is not absolute, is not directly inside the worktree, is a link, does not exist, or
-          holds a link: the kernel renders before it launches, so a place that is missing is a fault of the launch.
-        - OSError when a folder inside a place cannot be listed (`find_linked_content`).
+        - BoxRefused when a place is not absolute, is not directly inside the worktree, is a link or does not exist: the
+          kernel renders before it launches, so a place that is missing is a fault of the launch. Also when a place
+          holds a link, a file with a second name or a folder that cannot be read (`find_content_fault`).
     """
     worktree, places = os.path.normpath( facts.worktree ), []
     for place in dict.fromkeys( os.path.normpath( place ) if os.path.isabs( place ) else place for place in facts.rendered_places ):
-        if not os.path.isabs( place ):                raise BoxRefused( f"a protected folder is not absolute: {place}" )
-        if os.path.dirname( place ) != worktree:      raise BoxRefused( f"a protected folder is not directly inside the worktree: {place}" )
-        if host.is_link( place ):                     raise BoxRefused( f"a protected folder is a link and cannot be held: {place}" )
-        if not host.exists( place ):                  raise BoxRefused( f"a protected folder does not exist: {place}" )
-        link = find_linked_content( place, host )
-        if link:                                      raise BoxRefused( f"a protected folder contains a link and cannot be held: {link}" )
+        if not os.path.isabs( place ):                raise BoxRefused( f"a protected file or folder is not absolute: {place}" )
+        if os.path.dirname( place ) != worktree:      raise BoxRefused( f"a protected file or folder is not directly inside the worktree: {place}" )
+        if host.is_link( place ):                     raise BoxRefused( f"a protected file or folder is a link and cannot be held: {place}" )
+        if not host.exists( place ):                  raise BoxRefused( f"a protected file or folder does not exist: {place}" )
+        fault = find_content_fault( place, host )
+        if fault:                                     raise BoxRefused( fault )
         places.append( place )
     return places
 
 
-def find_linked_content( folder, host ):
+def find_content_fault( path, host ):
     """
-    Return the first link found inside a folder, at any depth, or None.
+    Return why a protected place cannot be held for what is in it, in words, or None.
 
     Requires:
-        - folder is an absolute path that is not itself a link.
+        - path is an absolute path of a file or a folder that is not itself a link.
 
     Ensures:
-        - Names are read in order, and a folder's content before the name after it. No link is followed, so a broken
-          link is found as any other is. A file holds nothing: None.
+        - A fault is a link at any depth, a file with a second name, or a folder that cannot be listed or entered. The
+          place itself is judged as what it holds is.
+        - Names are read in order, and a folder's content before the name after it. The first fault met is the one
+          returned. No link is followed, so a broken link is found as any other is.
 
     Raises:
-        - OSError when a folder inside cannot be listed.
+        - Nothing of its own: a folder the host will not list is a fault in words.
     """
-    pending = [ folder ]
+    pending = [ path ]
     while pending:
-        path = pending.pop()
-        if path != folder and host.is_link( path ): return path
-        if host.is_folder( path ): pending += [ os.path.join( path, name ) for name in reversed( host.list_names( path ) ) ]
+        found = pending.pop()
+        if found != path and host.is_link( found ): return f"a protected folder contains a link and cannot be held: {found}"
+        if host.is_folder( found ):
+            unread = f"a protected folder cannot be read and cannot be held: {found}"
+            if not host.can_enter( found ): return unread
+            try:             names = host.list_names( found )
+            except OSError:  return unread
+            pending += [ os.path.join( found, name ) for name in reversed( names ) ]
+        elif host.is_file( found ) and host.count_names( found ) > 1:
+            return f"a protected file has a second name and cannot be held: {found}"
     return None
 
 
@@ -231,6 +287,7 @@ def find_machine_wide_holds( facts, folders, host ):
     Raises:
         - BoxRefused when the file lies deeper inside a writable folder (a folder above it could be moved aside), is a
           link, or does not exist: bubblewrap would make an empty file on the host for it, which no engine can read.
+          Also when a file to hold has a second name.
     """
     home, holds = os.path.normpath( facts.home ), []
     for name in MACHINE_WIDE_HOOKS:
@@ -241,6 +298,7 @@ def find_machine_wide_holds( facts, folders, host ):
             continue
         if host.is_link( path ):      raise BoxRefused( f"a machine-wide hook file is a link and cannot be held: {path}" )
         if not host.is_file( path ):  raise BoxRefused( f"a machine-wide hook file does not exist and cannot be held: {path}" )
+        if host.count_names( path ) > 1: raise BoxRefused( f"a protected file has a second name and cannot be held: {path}" )
         holds.append( path )
     return holds
 
@@ -328,7 +386,7 @@ def build_box_options( facts, host ):
           of replacements cannot be held (`find_git_holds`), when a rendered place cannot be held
           (`find_rendered_holds`), when a machine-wide hook file cannot be held (`find_machine_wide_holds`), or when
           a name to hide, or a folder above one, is a link.
-        - OSError when a folder inside a rendered place cannot be listed (`find_linked_content`).
+        - OSError when `~/.lupin` cannot be listed (`list_hidden_paths`).
     """
     folders = list_writable_folders( facts )
     fault   = find_writable_fault( facts, folders, host )
@@ -394,7 +452,7 @@ def build_boxed_line( engine_line, facts, host=None ):
           cannot be bound or holds the worktree, when the folder of branches or of replacements cannot be held, when a
           place the kernel rendered or a machine-wide hook file cannot be held, or when a name to hide, or a folder
           above one, is a link.
-        - OSError when a folder inside a rendered place cannot be listed (`find_linked_content`).
+        - OSError when `~/.lupin` cannot be listed (`list_hidden_paths`).
     """
     host, engine_line = host or Host(), list( engine_line )
     if not engine_line:                     raise BoxRefused( "the engine's line is empty" )

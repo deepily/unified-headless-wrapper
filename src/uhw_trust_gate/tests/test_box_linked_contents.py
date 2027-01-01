@@ -8,7 +8,7 @@ import os
 import shutil
 import unittest
 
-from uhw_trust_gate.box_line import build_boxed_line, find_linked_content
+from uhw_trust_gate.box_line import build_boxed_line, find_content_fault
 from uhw_trust_gate.contract import BoxFacts, BoxRefused
 from uhw_trust_gate.tests import test_box_line
 
@@ -133,13 +133,13 @@ class LinkedContentTest( unittest.TestCase ):
             - the fake host holds the accepted folders and the held folder
 
         Ensures:
-            - returns when the linked folder is the link found
+            - returns when the linked folder is the link named
 
         Raises:
             - AssertionError on any other result
         """
         host = build_host( folders=( HELD, "/w/own/.agents/out" ), links=( "/w/own/.agents/out", "/w/own/.agents/out/inner" ) )
-        self.assertEqual( find_linked_content( HELD, host ), "/w/own/.agents/out" )
+        self.assertEqual( find_content_fault( HELD, host ), "a protected folder contains a link and cannot be held: /w/own/.agents/out" )
 
     def test_plain_files_and_folders_and_a_link_beside_the_held_folder_refuse_nothing( self ):
         """
@@ -171,10 +171,10 @@ class LinkedContentTest( unittest.TestCase ):
         Raises:
             - AssertionError when a launch is not refused, or is refused with another text
         """
-        for message, place, links in ( ( "a protected folder is not absolute: .agents",                              ".agents",           () ),
-                                       ( "a protected folder is not directly inside the worktree: /w/own/a/b",       "/w/own/a/b",        () ),
-                                       ( "a protected folder is a link and cannot be held: /w/own/.agents",          HELD,                ( HELD, ) ),
-                                       ( "a protected folder does not exist: /w/own/.agents",                        HELD,                () ) ):
+        for message, place, links in ( ( "a protected file or folder is not absolute: .agents",                              ".agents",           () ),
+                                       ( "a protected file or folder is not directly inside the worktree: /w/own/a/b",       "/w/own/a/b",        () ),
+                                       ( "a protected file or folder is a link and cannot be held: /w/own/.agents",          HELD,                ( HELD, ) ),
+                                       ( "a protected file or folder does not exist: /w/own/.agents",                        HELD,                () ) ):
             with self.subTest( message=message ):
                 self.assert_refused( message, ( place, ), build_host( links=links ) )
 
