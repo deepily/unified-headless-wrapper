@@ -19,7 +19,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.build_archive
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.build_archive_sweep_action :: rs-f599eb07ec :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_persona_folder :: RELATED :: the log sweep's own actions, over other folders
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.build_archive_sweep_action :: rs-f599eb07ec :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_segments :: RELATED :: the log sweep's own actions, over other folders
 RULING unified-headless-wrapper-builder:uhw_kernel.archive_sweep.build_archive_sweep_action :: DISTINCT it binds the archive folder and retention into the action the job table takes, and no other function builds the archive.sweep action :: reuse-receipt: 260497a1782c2b2b :: search: rs-f599eb07ec
-REUSE-OUTCOME 260497a1782c2b2b :: rs-f599eb07ec :: WROTE_NEW returns a callable of now that runs sweep_archive :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME 260497a1782c2b2b :: rs-f599eb07ec :: WROTE_NEW returns a callable of now that runs sweep_archive :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `archive_sweep.classify_archive`
@@ -40,7 +40,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.classify_arch
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.classify_archive :: rs-3a426644be :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.read_evidence :: UNRELATED :: does not classify archive files
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.classify_archive :: rs-3a426644be :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: UNRELATED :: does not classify archive files
 RULING unified-headless-wrapper-builder:uhw_kernel.archive_sweep.classify_archive :: DISTINCT it splits the archive folder's files by name and age, which the log sweep's classifiers do for log folders only :: reuse-receipt: b04961c7af2cff07 :: search: rs-3a426644be
-REUSE-OUTCOME b04961c7af2cff07 :: rs-3a426644be :: WROTE_NEW lists expired and kept archive files by the log sweep's own age helpers :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME b04961c7af2cff07 :: rs-3a426644be :: WROTE_NEW lists expired and kept archive files by the log sweep's own age helpers :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `archive_sweep.get_archive_directory`
@@ -53,7 +53,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.get_archive_d
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.get_archive_directory :: rs-95b075a758 :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.build_archive_sweep_action :: RELATED :: callers' side of the archive sweep
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.get_archive_directory :: rs-95b075a758 :: unified-headless-wrapper-builder:uhw_kernel.archive_sweep.sweep_archive :: RELATED :: take the folder it names
 RULING unified-headless-wrapper-builder:uhw_kernel.archive_sweep.get_archive_directory :: DISTINCT it names the archive folder under a home, and no other function gives that path :: reuse-receipt: 5fbf44fe623aacd7 :: search: rs-95b075a758
-REUSE-OUTCOME 5fbf44fe623aacd7 :: rs-95b075a758 :: WROTE_NEW joins home with ARCHIVE_FOLDER :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME 5fbf44fe623aacd7 :: rs-95b075a758 :: WROTE_NEW joins home with ARCHIVE_FOLDER :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `archive_sweep.is_archive_name`
@@ -68,7 +68,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.is_archive_na
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.is_archive_name :: rs-ae2b850a92 :: unified-headless-wrapper-builder:uhw_kernel.manifest.find_role_mismatch :: UNRELATED :: does not test an archive's name
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.is_archive_name :: rs-ae2b850a92 :: unified-headless-wrapper-builder:uhw_kernel.cli.spawn_personas :: UNRELATED :: does not test an archive's name
 RULING unified-headless-wrapper-builder:uhw_kernel.archive_sweep.is_archive_name :: DISTINCT it tests a name against the two archive patterns, which no other function does :: reuse-receipt: 1b878b04d0495adb :: search: rs-ae2b850a92
-REUSE-OUTCOME 1b878b04d0495adb :: rs-ae2b850a92 :: WROTE_NEW answers True only for an ah4l tarball or manifest with no folder in its name :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME 1b878b04d0495adb :: rs-ae2b850a92 :: WROTE_NEW answers True only for an ah4l tarball or manifest with no folder in its name :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `archive_sweep.sweep_archive`
@@ -88,5 +88,5 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.sweep_archive
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.sweep_archive :: rs-c8e27b4bec :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.classify_segments :: RELATED :: log sweep listing and classifying; they delete nothing of the archive
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.archive_sweep.sweep_archive :: rs-c8e27b4bec :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.read_evidence :: UNRELATED :: does not delete archive files
 RULING unified-headless-wrapper-builder:uhw_kernel.archive_sweep.sweep_archive :: DISTINCT it unlinks the archive's expired files and reports failures, while the log sweep's apply_sweep removes log files and folders with its own records :: reuse-receipt: 9b18ace42a7eedb2 :: search: rs-c8e27b4bec
-REUSE-OUTCOME 9b18ace42a7eedb2 :: rs-c8e27b4bec :: WROTE_NEW deletes what classify_archive marks expired and returns deleted, kept and failed :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME 9b18ace42a7eedb2 :: rs-c8e27b4bec :: WROTE_NEW deletes what classify_archive marks expired and returns deleted, kept and failed :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```

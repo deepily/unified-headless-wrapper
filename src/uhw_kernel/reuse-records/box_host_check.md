@@ -20,7 +20,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.box_host_check.find_hidden_
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.box_host_check.find_hidden_name_fault :: rs-ff86fe15ff :: unified-headless-wrapper-builder:uhw_kernel.worktree.create_worktree :: UNRELATED :: does not check the box's hidden names
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.box_host_check.find_hidden_name_fault :: rs-ff86fe15ff :: unified-headless-wrapper-builder:uhw_kernel.worktree.find_base_commit :: UNRELATED :: does not check the box's hidden names
 RULING unified-headless-wrapper-builder:uhw_kernel.box_host_check.find_hidden_name_fault :: DISTINCT it turns every failure to list the box's hidden paths into one line of words, which no other function does :: reuse-receipt: e1a29e32e4c718d9 :: search: rs-ff86fe15ff
-REUSE-OUTCOME e1a29e32e4c718d9 :: rs-ff86fe15ff :: WROTE_NEW reads the key file setting, asks the trust gate's box module and returns its refusal or why the check could not be made :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME e1a29e32e4c718d9 :: rs-ff86fe15ff :: WROTE_NEW reads the key file setting, asks the trust gate's box module and returns its refusal or why the check could not be made :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `box_host_check.read_key_file_setting`
@@ -40,5 +40,5 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.box_host_check.read_key_fil
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.box_host_check.read_key_file_setting :: rs-6607cf2610 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.init :: UNRELATED :: does not read the key file setting of a block
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.box_host_check.read_key_file_setting :: rs-6607cf2610 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager._load_key_value_pairs_from_file :: UNRELATED :: does not read the key file setting of a block
 RULING unified-headless-wrapper-builder:uhw_kernel.box_host_check.read_key_file_setting :: DISTINCT it reads the key file path of a named settings block from disk with its own manager, which the loaders of a connection do from settings already read :: reuse-receipt: 9bdfebefdd12c329 :: search: rs-6607cf2610
-REUSE-OUTCOME 9bdfebefdd12c329 :: rs-6607cf2610 :: WROTE_NEW builds a ConfigurationManager for one block and hands its pairs to read_key_file_path :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME 9bdfebefdd12c329 :: rs-6607cf2610 :: WROTE_NEW builds a ConfigurationManager for one block and hands its pairs to read_key_file_path :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```

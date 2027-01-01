@@ -15,5 +15,5 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_lin
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_lines :: rs-f1f60c1a7d :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not build the start lines
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_lines :: rs-f1f60c1a7d :: unified-headless-wrapper-builder:uhw_kernel.launch_outcome.read_engine_sentence :: UNRELATED :: does not build the start lines
 RULING unified-headless-wrapper-builder:uhw_kernel.caller_word.build_start_lines :: DISTINCT it returns the sentence printed on a host that cannot make scopes :: reuse-receipt: a0347dc6d7db61f5 :: search: rs-f1f60c1a7d
-REUSE-OUTCOME a0347dc6d7db61f5 :: rs-f1f60c1a7d :: WROTE_NEW gives a list of that sentence or an empty list :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME a0347dc6d7db61f5 :: rs-f1f60c1a7d :: WROTE_NEW gives a list of that sentence or an empty list :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```

@@ -15,7 +15,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_instead
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_instead :: rs-a9858f186a :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.splain_me :: UNRELATED :: does not build an instead entry
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_instead :: rs-a9858f186a :: unified-headless-wrapper-builder:uhw_kernel.kept_lines.build_record :: UNRELATED :: does not build an instead entry
 RULING unified-headless-wrapper-builder:uhw_kernel.builtin_tools.build_instead :: DISTINCT it builds the two-field instead entry that the tool rows carry :: reuse-receipt: d796025a37c42bfa :: search: rs-a9858f186a
-REUSE-OUTCOME d796025a37c42bfa :: rs-a9858f186a :: WROTE_NEW returns a dict of lupin_tool and plain :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME d796025a37c42bfa :: rs-a9858f186a :: WROTE_NEW returns a dict of lupin_tool and plain :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `builtin_tools.find_instead_entry`
@@ -28,7 +28,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_instead_
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_instead_entry :: rs-cbc15122dd :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.get_file_identity :: UNRELATED :: does not look up a tool's instead entry
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_instead_entry :: rs-cbc15122dd :: unified-headless-wrapper-builder:uhw_kernel.restart_guard.is_deploy_under_way :: UNRELATED :: does not look up a tool's instead entry
 RULING unified-headless-wrapper-builder:uhw_kernel.builtin_tools.find_instead_entry :: DISTINCT it looks up one tool row's instead entry by name :: reuse-receipt: 37a6bddc1177f97d :: search: rs-cbc15122dd
-REUSE-OUTCOME 37a6bddc1177f97d :: rs-cbc15122dd :: WROTE_NEW returns ROWS name instead or None :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME 37a6bddc1177f97d :: rs-cbc15122dd :: WROTE_NEW returns ROWS name instead or None :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `builtin_tools.get_neutral_name`
@@ -46,7 +46,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.builtin_tools.get_neutral_n
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.builtin_tools.get_neutral_name :: rs-4ebd47e6e4 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_broadcast_from_frame :: UNRELATED :: does not give a tool's neutral name
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.builtin_tools.get_neutral_name :: rs-4ebd47e6e4 :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: does not give a tool's neutral name
 RULING unified-headless-wrapper-builder:uhw_kernel.builtin_tools.get_neutral_name :: DISTINCT it gives the neutral name of one tool, resolving a retired alias and hiding names the gate does not know :: reuse-receipt: dec313f98b72427d :: search: rs-4ebd47e6e4
-REUSE-OUTCOME dec313f98b72427d :: rs-4ebd47e6e4 :: WROTE_NEW looks the canonical name up in ROWS and returns its neutral name or other :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME dec313f98b72427d :: rs-4ebd47e6e4 :: WROTE_NEW looks the canonical name up in ROWS and returns its neutral name or other :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `builtin_tools.map_tool_call`
@@ -66,5 +66,5 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.builtin_tools.map_tool_call
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.builtin_tools.map_tool_call :: rs-f2ae44ddc3 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_folder_of :: UNRELATED :: does not map a tool call
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.builtin_tools.map_tool_call :: rs-f2ae44ddc3 :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: does not map a tool call
 RULING unified-headless-wrapper-builder:uhw_kernel.builtin_tools.map_tool_call :: DISTINCT it maps both a call's name and its argument keys, and the engine adapter's function of this name only calls it :: reuse-receipt: e6bf07985fdb14e5 :: search: rs-f2ae44ddc3
-REUSE-OUTCOME e6bf07985fdb14e5 :: rs-f2ae44ddc3 :: WROTE_NEW returns the neutral tool and arguments, with the workspace as a shell call's folder :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME e6bf07985fdb14e5 :: rs-f2ae44ddc3 :: WROTE_NEW returns the neutral tool and arguments, with the workspace as a shell call's folder :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```

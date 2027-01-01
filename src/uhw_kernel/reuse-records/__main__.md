@@ -20,7 +20,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.build_gate_allows_
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.build_gate_allows_record :: rs-72542ce3f7 :: unified-headless-wrapper-builder:uhw_kernel.caller_word.find_refused_pair :: UNRELATED :: does a different job from building the start record
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.build_gate_allows_record :: rs-72542ce3f7 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.build_policy_verdict :: UNRELATED :: does a different job from building the start record
 RULING unified-headless-wrapper-builder:uhw_kernel.__main__.build_gate_allows_record :: DISTINCT it turns the read settings into the start record of an allowing gate, and nothing else builds that record :: reuse-receipt: 61c4aa6067496d19 :: search: rs-72542ce3f7
-REUSE-OUTCOME 61c4aa6067496d19 :: rs-72542ce3f7 :: WROTE_NEW pairs the gate-allows kind with the setting and value when must_record_at_start says so :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME 61c4aa6067496d19 :: rs-72542ce3f7 :: WROTE_NEW pairs the gate-allows kind with the setting and value when must_record_at_start says so :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `__main__.load_trust_gate`
@@ -39,7 +39,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.load_trust_gate ::
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.load_trust_gate :: rs-cd73432c25 :: unified-headless-wrapper-builder:uhw_kernel.api.KernelServices :: UNRELATED :: does not import the trust gate's functions
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.load_trust_gate :: rs-cd73432c25 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.exists :: UNRELATED :: does not import the trust gate's functions
 RULING unified-headless-wrapper-builder:uhw_kernel.__main__.load_trust_gate :: DISTINCT it imports the trust gate's functions by the reader's setting and refuses the start when one cannot be loaded :: reuse-receipt: bd65495b5d1b2c54 :: search: rs-cd73432c25
-REUSE-OUTCOME bd65495b5d1b2c54 :: rs-cd73432c25 :: WROTE_NEW loads the modules of TRUST_GATE_MODULES for observe and acts and returns them as one object :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME bd65495b5d1b2c54 :: rs-cd73432c25 :: WROTE_NEW loads the modules of TRUST_GATE_MODULES for observe and acts and returns them as one object :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `__main__.read_host_oomd`
@@ -56,5 +56,5 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: 
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-f62d2d91fe :: unified-headless-wrapper-builder:uhw_kernel.session.Session.adopt :: UNRELATED :: does not read systemd-oomd's state
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: rs-f62d2d91fe :: unified-headless-wrapper-builder:uhw_kernel.session.Session.assess_pressure :: UNRELATED :: does not read systemd-oomd's state
 RULING unified-headless-wrapper-builder:uhw_kernel.__main__.read_host_oomd :: DISTINCT it runs the two systemctl reads of systemd-oomd and builds host.oomd from them, and no other function reads that state :: reuse-receipt: 406b6ded97997945 :: search: rs-f62d2d91fe
-REUSE-OUTCOME 406b6ded97997945 :: rs-f62d2d91fe :: WROTE_NEW asks systemctl both questions and hands the answers to build_oomd_reading :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME 406b6ded97997945 :: rs-f62d2d91fe :: WROTE_NEW asks systemctl both questions and hands the answers to build_oomd_reading :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```

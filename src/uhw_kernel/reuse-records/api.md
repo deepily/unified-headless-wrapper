@@ -22,7 +22,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: 
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.abandon_pending :: UNRELATED :: does not deliver a message after a reply
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: rs-79f1bab2da :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: does not deliver a message after a reply
 RULING unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: DISTINCT it performs one delivery after a 202 reply and reports a raised failure, which no other function does for this route :: reuse-receipt: 819b12aec34a795b :: search: rs-79f1bab2da
-REUSE-OUTCOME 819b12aec34a795b :: rs-79f1bab2da :: WROTE_NEW delivers through services.deliver and on failure writes advice.undelivered, advises and prints :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME 819b12aec34a795b :: rs-79f1bab2da :: WROTE_NEW delivers through services.deliver and on failure writes advice.undelivered, advises and prints :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `api.find_engine_callable`
@@ -37,7 +37,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.find_engine_callable ::
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.find_engine_callable :: rs-dc9319dd5b :: unified-headless-wrapper-builder:uhw_kernel.lupin_listener.BaseWebSocketListener.__init__ :: UNRELATED :: does not check for a connected engine
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.find_engine_callable :: rs-dc9319dd5b :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: does not check for a connected engine
 RULING unified-headless-wrapper-builder:uhw_kernel.api.find_engine_callable :: DISTINCT it raises the engine routes' state_conflict for a missing callable and returns the callable otherwise :: reuse-receipt: 5205530bd777c186 :: search: rs-dc9319dd5b
-REUSE-OUTCOME 5205530bd777c186 :: rs-dc9319dd5b :: WROTE_NEW passes the given callable through or refuses with No engine record is connected :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME 5205530bd777c186 :: rs-dc9319dd5b :: WROTE_NEW passes the given callable through or refuses with No engine record is connected :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `api.find_job_table`
@@ -54,7 +54,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.find_job_table :: rs-c6
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.find_job_table :: rs-c6a5ccdb76 :: unified-headless-wrapper-builder:uhw_kernel.api.find_engine_callable :: RELATED :: same refuse-or-return shape for an engine callable, with its own message
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.find_job_table :: rs-c6a5ccdb76 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: does not check for a connected job table
 RULING unified-headless-wrapper-builder:uhw_kernel.api.find_job_table :: DISTINCT it returns the connected job table or refuses with state_conflict, and no other function does that for the jobs :: reuse-receipt: f88bba70db2ecda4 :: search: rs-c6a5ccdb76
-REUSE-OUTCOME f88bba70db2ecda4 :: rs-c6a5ccdb76 :: WROTE_NEW hands back services.jobs or says no job table is connected :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME f88bba70db2ecda4 :: rs-c6a5ccdb76 :: WROTE_NEW hands back services.jobs or says no job table is connected :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `api.read_tool_payload`
@@ -67,7 +67,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.read_tool_payload :: rs
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.read_tool_payload :: rs-69afcd3842 :: unified-headless-wrapper-builder:uhw_kernel.engines.jetski_family.build_launch_line :: UNRELATED :: does not read the hook payload
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.read_tool_payload :: rs-69afcd3842 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_broadcast_from_frame :: RELATED :: the same kind of defensive reading for a different payload, a Lupin frame
 RULING unified-headless-wrapper-builder:uhw_kernel.api.read_tool_payload :: DISTINCT it reads the engine hook's toolCall payload into the gate's field names with safe defaults, and no other function reads that payload :: reuse-receipt: 0241e43e9d070df5 :: search: rs-69afcd3842
-REUSE-OUTCOME 0241e43e9d070df5 :: rs-69afcd3842 :: WROTE_NEW reads the nine fields the gate uses from the hook's payload :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME 0241e43e9d070df5 :: rs-69afcd3842 :: WROTE_NEW reads the nine fields the gate uses from the hook's payload :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `api.refuse_unknown_engine`
@@ -89,7 +89,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.refuse_unknown_engine :
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.refuse_unknown_engine :: rs-c1c322dd3e :: unified-headless-wrapper-builder:uhw_kernel.api.find_job_table :: UNRELATED :: does not refuse an unknown engine name
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.refuse_unknown_engine :: rs-c1c322dd3e :: unified-headless-wrapper-builder:uhw_kernel.api.start_after_reply :: UNRELATED :: does not refuse an unknown engine name
 RULING unified-headless-wrapper-builder:uhw_kernel.api.refuse_unknown_engine :: DISTINCT it names the host's engines in the refusal of an unknown engine name :: reuse-receipt: 7d47e57066a7d356 :: search: rs-c1c322dd3e
-REUSE-OUTCOME 7d47e57066a7d356 :: rs-c1c322dd3e :: WROTE_NEW calls fail_invalid on binary with the engines of services.reader :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME 7d47e57066a7d356 :: rs-c1c322dd3e :: WROTE_NEW calls fail_invalid on binary with the engines of services.reader :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `api.refuse_unknown_job`
@@ -111,7 +111,7 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.refuse_unknown_job :: r
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.refuse_unknown_job :: rs-febaf87ce5 :: unified-headless-wrapper-builder:uhw_kernel.api.refuse_unknown_engine :: RELATED :: the same shape for engine names, over a different list and field
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.refuse_unknown_job :: rs-febaf87ce5 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: does not refuse an unknown job name
 RULING unified-headless-wrapper-builder:uhw_kernel.api.refuse_unknown_job :: DISTINCT it names the table's jobs in the refusal of an unknown job name :: reuse-receipt: 9c55999baee01a63 :: search: rs-febaf87ce5
-REUSE-OUTCOME 9c55999baee01a63 :: rs-febaf87ce5 :: WROTE_NEW calls fail_invalid on name with the names from describe_jobs :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME 9c55999baee01a63 :: rs-febaf87ce5 :: WROTE_NEW calls fail_invalid on name with the names from describe_jobs :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `api.write_call_record`
@@ -129,5 +129,5 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-5cd4a87f29 :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.TurnEndJudge.judge_turn_end :: UNRELATED :: does not write a gate record
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: rs-5cd4a87f29 :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: does not write a gate record
 RULING unified-headless-wrapper-builder:uhw_kernel.api.write_call_record :: DISTINCT it queues one gate record and waits for the disk only when durable, which the host's writer does not decide :: reuse-receipt: d19ace4774003725 :: search: rs-5cd4a87f29
-REUSE-OUTCOME d19ace4774003725 :: rs-5cd4a87f29 :: WROTE_NEW writes through services.write_persona_record and awaits the future for a refusal or an ask :: 9da055ed-3038-441d-875a-019d134a56eb#older-functions
+REUSE-OUTCOME d19ace4774003725 :: rs-5cd4a87f29 :: WROTE_NEW writes through services.write_persona_record and awaits the future for a refusal or an ask :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
