@@ -265,3 +265,120 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.is
 RULING unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.is_hold_over :: DISTINCT It decides by the row's held state whether its quota time has come or the sign-in is good again. :: reuse-receipt: 8b2f82747b3ccaea :: search: rs-4efbefd865
 REUSE-OUTCOME 8b2f82747b3ccaea :: rs-4efbefd865 :: WROTE_NEW the test that a held row may return :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `quota_keeper.QuotaKeeper.list_roster`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.list_rows :: RELATED :: The rows it reads.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: UNRELATED :: Other registry, listing and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: UNRELATED :: Other registry, listing and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper :: UNRELATED :: Other registry, listing and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: UNRELATED :: Other registry, listing and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.cli.list_personas :: UNRELATED :: Other registry, listing and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.build_row :: UNRELATED :: Other registry, listing and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.__init__ :: UNRELATED :: Other registry, listing and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.registry.PersonaRow :: UNRELATED :: Other registry, listing and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.get_row :: UNRELATED :: Other registry, listing and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Other registry, listing and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_respin :: UNRELATED :: Other registry, listing and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.declare_exhaustion :: UNRELATED :: Other registry, listing and wiring symbols.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: rs-280df2d31a :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_quota_pass :: UNRELATED :: Other registry, listing and wiring symbols.
+RULING unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.list_roster :: DISTINCT It shapes each registry row into the name, state, pool and manager that the quota words read, and no other symbol does. :: reuse-receipt: 409e27eae35c200e :: search: rs-280df2d31a
+REUSE-OUTCOME 409e27eae35c200e :: rs-280df2d31a :: WROTE_NEW the roster in the quota's form :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `quota_keeper.QuotaKeeper.note_result`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.note_result :: rs-e1c142c629 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.EngineAccount.note_good_turn :: RELATED :: Account counters it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.note_result :: rs-e1c142c629 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.judge_result :: RELATED :: The session step that judges the turn.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.note_result :: rs-e1c142c629 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.EngineAccount.note_refused_429 :: RELATED :: Account counters it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.note_result :: rs-e1c142c629 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper :: UNRELATED :: Classification, lists and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.note_result :: rs-e1c142c629 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.EngineAccount :: UNRELATED :: Classification, lists and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.note_result :: rs-e1c142c629 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.classify :: UNRELATED :: Classification, lists and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.note_result :: rs-e1c142c629 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.classify_error :: UNRELATED :: Classification, lists and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.note_result :: rs-e1c142c629 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: UNRELATED :: Classification, lists and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.note_result :: rs-e1c142c629 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.quick_smoke_test :: UNRELATED :: Classification, lists and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.note_result :: rs-e1c142c629 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.declare_exhaustion :: UNRELATED :: Classification, lists and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.note_result :: rs-e1c142c629 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.build_manager_quota_block :: UNRELATED :: Classification, lists and unrelated steps.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.note_result :: rs-e1c142c629 :: unified-headless-wrapper-builder:uhw_kernel.registry.PersonaRow :: UNRELATED :: Classification, lists and unrelated steps.
+RULING unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.note_result :: DISTINCT It clears or counts the bare 429 of one turn and answers with a report only when the meter does not show the pool empty. :: reuse-receipt: 6ee233d2c3045ef2 :: search: rs-e1c142c629
+REUSE-OUTCOME 6ee233d2c3045ef2 :: rs-e1c142c629 :: WROTE_NEW the counting of bare refusals at a turn's result :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `quota_keeper.QuotaKeeper.reopen_due_pools`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.reopen_due_pools :: rs-f13101f5cd :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper :: UNRELATED :: Account reads, schedulers and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.reopen_due_pools :: rs-f13101f5cd :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.build_pool_reopened_card :: RELATED :: Builds the card.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.reopen_due_pools :: rs-f13101f5cd :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_quota_pass :: RELATED :: The pass that calls it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.reopen_due_pools :: rs-f13101f5cd :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_next_reset :: UNRELATED :: Account reads, schedulers and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.reopen_due_pools :: rs-f13101f5cd :: unified-headless-wrapper-builder:uhw_kernel.engine_account.EngineAccount :: UNRELATED :: Account reads, schedulers and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.reopen_due_pools :: rs-f13101f5cd :: unified-headless-wrapper-builder:uhw_kernel.engine_account.EngineAccount.get_pool_blocked_until :: UNRELATED :: Account reads, schedulers and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.reopen_due_pools :: rs-f13101f5cd :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: UNRELATED :: Account reads, schedulers and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.reopen_due_pools :: rs-f13101f5cd :: unified-headless-wrapper-builder:uhw_kernel.jobs.Scheduler.finish_run :: UNRELATED :: Account reads, schedulers and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.reopen_due_pools :: rs-f13101f5cd :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: Account reads, schedulers and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.reopen_due_pools :: rs-f13101f5cd :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.declare_exhaustion :: UNRELATED :: Account reads, schedulers and service work.
+RULING unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.reopen_due_pools :: DISTINCT It drops each ended episode, writes the reopening and posts a card for a long block, which no other symbol does. :: reuse-receipt: 9e0765b1af7a42e3 :: search: rs-f13101f5cd
+REUSE-OUTCOME 9e0765b1af7a42e3 :: rs-f13101f5cd :: WROTE_NEW the reopening of due pools :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `quota_keeper.QuotaKeeper.restore_blocks`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.restore_blocks :: rs-95813da9b1 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_quota_keeper :: UNRELATED :: Construction, scope and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.restore_blocks :: rs-95813da9b1 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper :: UNRELATED :: Construction, scope and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.restore_blocks :: rs-95813da9b1 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.EngineAccount :: UNRELATED :: Construction, scope and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.restore_blocks :: rs-95813da9b1 :: unified-headless-wrapper-builder:uhw_kernel.scope_ending.find_rows_not_taken_back :: UNRELATED :: Construction, scope and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.restore_blocks :: rs-95813da9b1 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.EngineAccount.get_pool_blocked_until :: UNRELATED :: Construction, scope and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.restore_blocks :: rs-95813da9b1 :: unified-headless-wrapper-builder:uhw_kernel.engine_account.EngineAccount.note_exhaustion :: RELATED :: Notes a fresh exhaustion in the same map, from a reset length and not a stored end.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.restore_blocks :: rs-95813da9b1 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: Construction, scope and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.restore_blocks :: rs-95813da9b1 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Construction, scope and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.restore_blocks :: rs-95813da9b1 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service :: UNRELATED :: Construction, scope and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.restore_blocks :: rs-95813da9b1 :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.serve_kernel :: UNRELATED :: Construction, scope and service work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.restore_blocks :: rs-95813da9b1 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: Construction, scope and service work.
+RULING unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.restore_blocks :: DISTINCT It rebuilds the account's blocks and the episodes from the held rows after a start, which no other symbol does. :: reuse-receipt: 2aaf7e13a89ea74d :: search: rs-95813da9b1
+REUSE-OUTCOME 2aaf7e13a89ea74d :: rs-95813da9b1 :: WROTE_NEW the restore of quota blocks from the registry :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `quota_keeper.QuotaKeeper.tell_block`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.advise_manager :: UNRELATED :: Card delivery, undelivered records and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper :: UNRELATED :: Card delivery, undelivered records and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.declare_exhaustion :: RELATED :: Calls it.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: RELATED :: Steps it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.deliver :: UNRELATED :: Card delivery, undelivered records and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.list_waiting :: RELATED :: Steps it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.post_card :: UNRELATED :: Card delivery, undelivered records and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.write_block :: UNRELATED :: Card delivery, undelivered records and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.build_pool_blocked_card :: RELATED :: Steps it calls.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.__init__ :: UNRELATED :: Card delivery, undelivered records and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.record_undelivered :: UNRELATED :: Card delivery, undelivered records and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: UNRELATED :: Card delivery, undelivered records and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_undelivered_record :: UNRELATED :: Card delivery, undelivered records and wiring.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: rs-bc65fa08c6 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.deliver :: UNRELATED :: Card delivery, undelivered records and wiring.
+RULING unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.tell_block :: DISTINCT It writes the block record, posts the pool card and queues one line for each manager, which no other symbol does. :: reuse-receipt: 700b3d63d5cdde9a :: search: rs-bc65fa08c6
+REUSE-OUTCOME 700b3d63d5cdde9a :: rs-bc65fa08c6 :: WROTE_NEW the telling of an exhausted pool :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
+
+## `quota_keeper.QuotaKeeper.try_card`
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.post_card :: RELATED :: The writer it hands the card to.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.write_undelivered :: UNRELATED :: Other records and senders of undelivered work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster :: UNRELATED :: Other records and senders of undelivered work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.card_poster.CardPoster.deliver :: UNRELATED :: Other records and senders of undelivered work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.advise_manager :: RELATED :: Guards its own card post the same way inside the advice to a manager.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper :: UNRELATED :: Other records and senders of undelivered work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.record_undelivered :: UNRELATED :: Other records and senders of undelivered work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.write :: UNRELATED :: Other records and senders of undelivered work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.manager_advice.build_undelivered_fields :: UNRELATED :: Other records and senders of undelivered work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.advise :: UNRELATED :: Other records and senders of undelivered work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.write_block :: UNRELATED :: Other records and senders of undelivered work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.api.deliver_after_reply :: UNRELATED :: Other records and senders of undelivered work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_undelivered_record :: UNRELATED :: Other records and senders of undelivered work.
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: rs-77cef7f017 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.deliver :: UNRELATED :: Other records and senders of undelivered work.
+RULING unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.try_card :: DISTINCT It hands one card to the writer and turns a failure into an advice.undelivered record of the card channel. :: reuse-receipt: 340cbfb3c6b30e59 :: search: rs-77cef7f017
+REUSE-OUTCOME 340cbfb3c6b30e59 :: rs-77cef7f017 :: WROTE_NEW a card posted without letting the failure escape :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+```
