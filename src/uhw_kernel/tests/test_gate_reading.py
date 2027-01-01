@@ -79,7 +79,7 @@ def build_linked_tree( folder, head, pointer ):
     return str( folder )
 
 
-def test_building_the_bounds_reads_nothing_and_each_function_reads_when_called( monkeypatch ):
+def test_building_the_bounds_reads_nothing_and_each_function_reads_when_called( tmp_path, monkeypatch ):
     """Nothing is read at the build; processes and branch are read on the call, with no program."""
     def refuse( *a, **k ):
         """Fail if anything is read."""
@@ -87,12 +87,14 @@ def test_building_the_bounds_reads_nothing_and_each_function_reads_when_called( 
     monkeypatch.setattr( subprocess, "run", refuse )
     monkeypatch.setattr( builtins, "open", refuse )
     asked = []
-    texts = { "/g/cgroup.procs": "12\n34\n", f"{FOLDER}/.git": "gitdir: /main/.git/worktrees/p1\n", "/main/.git/worktrees/p1/HEAD": "ref: refs/heads/wip\n" }
+    main  = tmp_path / "main"
+    ( main / ".git" / "worktrees" / "p1" ).mkdir( parents=True )
+    texts = { "/g/cgroup.procs": "12\n34\n", f"{FOLDER}/.git": f"gitdir: {main}/.git/worktrees/p1\n", "HEAD": "ref: refs/heads/wip\n" }
     row    = SimpleNamespace( **{ **vars( ROW ), "cgroup_path": "/g" } )
-    bounds = gate_reader.build_persona_bounds( row, HOME, "k", "/main", read_text=lambda path: asked.append( path ) or texts[ path ] )
+    bounds = gate_reader.build_persona_bounds( row, HOME, "k", str( main ), read_text=lambda path, folder=None: asked.append( path ) or texts[ path ] )
     assert asked == []
     assert bounds.list_own_processes() == [ 12, 34 ] and bounds.find_branch() == "wip"
-    assert asked == [ "/g/cgroup.procs", f"{FOLDER}/.git", "/main/.git/worktrees/p1/HEAD" ]
+    assert asked == [ "/g/cgroup.procs", f"{FOLDER}/.git", "HEAD" ]
 
 
 def test_the_branch_of_a_normal_checkout_is_read_from_its_git_folder_and_no_program_is_started( tmp_path, monkeypatch ):
@@ -670,3 +672,58 @@ def test_the_same_allowed_verdict_from_another_rule_is_recorded( tmp_path, monke
     ( _, data ), = found
     assert reply[ "allow" ] and ( data[ "decided_rule" ], data[ "decided_mode" ] ) == ( "credential_print", "observe" )
     assert ( data[ "witness_rule" ], data[ "witness_mode" ] ) == ( "another_note", "observe" )
+
+
+def build_swap_case( tmp_path, kind ):
+    """Ensures: returns ( the tree, its git folder, a folder holding another `HEAD` )."""
+    secret = tmp_path / "secret"
+    secret.mkdir()
+    ( secret / "HEAD" ).write_text( "ref: refs/heads/stolen\n" )
+    if kind == "normal":
+        tree = tmp_path / "t"
+        build_checkout( tree, "ref: refs/heads/wip\n" )
+        return tree, tree / ".git", secret
+    admin = build_admin( tmp_path / "main", "ref: refs/heads/wip\n" )
+    return build_linked_tree( tmp_path / "t", "", f"gitdir: {admin}\n" ), admin, secret
+
+
+@pytest.mark.parametrize( "kind", ( "normal", "linked" ) )
+def test_head_is_read_from_the_checked_git_folder_though_the_path_is_swapped_before_the_read( tmp_path, kind ):
+    """Ensures: `HEAD` is opened through the descriptor, so the checked folder answers."""
+    tree, folder, secret = build_swap_case( tmp_path, kind )
+
+    def swap_then_read( name, descriptor=None ):
+        """Swap the git folder for a link before `HEAD` is read."""
+        if os.path.basename( name ) == "HEAD":
+            os.rename( folder, tmp_path / "moved" )
+            os.symlink( secret, folder )
+        return gate_reader.read_text_file( name, descriptor )
+
+    row = SimpleNamespace( **{ **vars( ROW ), "workspace": str( tree ) } )
+    assert gate_reader.build_persona_bounds( row, HOME, "k", str( tmp_path / "main" ), read_text=swap_then_read ).find_branch() == "wip"
+
+
+@pytest.mark.parametrize( "swapped", ( "the git folder", "the folder of worktrees" ) )
+@pytest.mark.parametrize( "kind", ( "normal", "linked" ) )
+def test_a_git_folder_swapped_after_its_check_is_not_followed( tmp_path, monkeypatch, kind, swapped ):
+    """Ensures: a link put at or above the folder between check and open is refused."""
+    if kind == "normal" and swapped == "the folder of worktrees": pytest.skip( "a normal checkout has no folder of worktrees" )
+    tree, folder, secret = build_swap_case( tmp_path, kind )
+    checked              = "is_real_folder" if kind == "normal" else "resolve_linked_git_folder"
+    check                = getattr( gate_reader, checked )
+
+    def check_then_swap( *words ):
+        """Give the check's answer, then swap."""
+        answer = check( *words )
+        if swapped == "the git folder":
+            os.rename( folder, tmp_path / "moved" )
+            os.symlink( secret, folder )
+        else:
+            ( tmp_path / "other" ).mkdir()
+            os.rename( secret, tmp_path / "other" / "p1" )
+            os.rename( folder.parent, tmp_path / "moved" )
+            os.symlink( tmp_path / "other", folder.parent )
+        return answer
+
+    monkeypatch.setattr( gate_reader, checked, check_then_swap )
+    with pytest.raises( RuntimeError ): find_branch_of( tree, tmp_path / "main" )
