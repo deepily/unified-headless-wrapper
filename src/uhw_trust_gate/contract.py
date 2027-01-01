@@ -15,6 +15,7 @@ Revision 5 adds `rendered_places` to both records, and the function `match_file_
 kernel builder's and is not repeated here. That side guards a reader, chooses readers, logs a disagreement
 and composes the launch line.
 """
+import os
 from dataclasses import dataclass, fields
 
 CONTRACT         = "trust-gate.contract-1"
@@ -91,6 +92,23 @@ FIELD_TYPES = {
     "PersonaBounds" : [ "str", "str", "str", "str", "str", "function", "function", "str", "tuple of str" ],
     "BoxFacts"      : [ "str", "str", "str", "str", "str", "tuple of str", "str", "tuple of str", "tuple of str" ],
 }
+
+
+def normalize_path( path ):
+    """
+    Return a path normalised as the host reads it.
+
+    Requires:
+        - path is a word
+
+    Ensures:
+        - what `os.path.normpath` returns, with exactly two leading slashes made one: Linux reads `//a` as `/a`
+
+    Raises:
+        - nothing
+    """
+    path = os.path.normpath( path )
+    return path[ 1: ] if path.startswith( "//" ) else path
 
 
 def build_opaque_act( line, reason, folder=None ):

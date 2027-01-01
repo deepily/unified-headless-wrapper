@@ -29,6 +29,10 @@ Added on Rick's third card for the same task, and not in the reference:
 - A work folder of the main checkout's `.git` that is a link, a broken link included, refuses the launch:
   `find_writable_fault`, after its check of `.git`. Nothing inside the four folders is read.
 
+Added for a path of two slashes, which Linux reads as one, and not in the reference:
+- Every path is normalised by the contract's `normalize_path`.
+- `find_linked_parents` ends on any path.
+
 Every other place where the copy's words differ from the reference:
 - The reference's own head below is rewrapped into shorter sentences.
 - The summary lines of `find_git_holds`, `find_rendered_holds`, `find_machine_wide_holds` and `find_linked_parents` are
@@ -80,7 +84,7 @@ The host is read only for what exists, through `Host`, which a test replaces. St
 """
 import os
 import shutil
-from uhw_trust_gate.contract import BoxFacts, BoxRefused
+from uhw_trust_gate.contract import BoxFacts, BoxRefused, normalize_path
 
 DEAF_SIGNALS  = "INT,TERM"
 FRAME_OPTIONS = ( "--unshare-pid", "--as-pid-1" )
@@ -166,7 +170,7 @@ def list_writable_folders( facts ):
     """
     folders  = [ facts.worktree, facts.engine_state ] + list( facts.other_engine_state )
     folders += ( [ facts.persona_folder ] if facts.persona_folder else [] ) + list( facts.shared_folders )
-    return list( dict.fromkeys( os.path.normpath( folder ) for folder in folders ) )
+    return list( dict.fromkeys( normalize_path( folder ) for folder in folders ) )
 
 
 def list_git_work_folders( facts, host ):
@@ -176,7 +180,7 @@ def list_git_work_folders( facts, host ):
     Ensures:
         - A link is not judged here: `find_writable_fault` refuses the launch for one.
     """
-    git = os.path.join( os.path.normpath( facts.main_checkout ), ".git" )
+    git = os.path.join( normalize_path( facts.main_checkout ), ".git" )
     return [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS if host.is_folder( os.path.join( git, name ) ) ]
 
 
@@ -192,7 +196,7 @@ def find_git_holds( facts, host ):
         - BoxRefused when the folder of branches is not a folder or is a link, or when the folder of replacements is a
           link or a file: neither can then be held, and the text names it.
     """
-    git = os.path.join( os.path.normpath( facts.main_checkout ), ".git" )
+    git = os.path.join( normalize_path( facts.main_checkout ), ".git" )
     if not host.is_folder( os.path.join( git, "refs" ) ): return None, None
     branches, replacements = os.path.join( git, BRANCHES_FOLDER ), os.path.join( git, REPLACEMENTS_FOLDER )
     if host.is_link( branches ) or not host.is_folder( branches ):
@@ -212,28 +216,28 @@ def find_writable_fault( facts, folders, host ):
           first, and the link named is the one nearest the root.
         - So is a work folder of the main checkout's `.git` that is a link, whether or not it leads anywhere.
     """
-    home = os.path.normpath( facts.home )
+    home = normalize_path( facts.home )
     for folder in folders:
         if not os.path.isabs( folder ):                             return f"a writable folder is not absolute: {folder}"
     for folder in folders:                                          # before any comparison: a link gets past paths compared as text
         links = find_linked_parents( [ folder ], host ) or ( [ folder ] if host.is_link( folder ) else [] )
         if links:                                                   return f"a writable folder is a link or lies below one: {links[ 0 ]}"
-    for folder in ( os.path.normpath( facts.main_checkout ), home ):
+    for folder in ( normalize_path( facts.main_checkout ), home ):
         links = find_linked_parents( [ folder ], host ) or ( [ folder ] if host.is_link( folder ) else [] )
         if links:                                                   return f"the main checkout or the home folder is a link or lies below one: {links[ 0 ]}"
     for folder in folders:
         if folder in NEVER_WRITABLE or folder == home:              return f"a writable folder is the home folder or a system folder: {folder}"
         if is_under( home, folder ):                                return f"a writable folder holds the home folder: {folder}"
     for folder in facts.shared_folders:
-        folder = os.path.normpath( folder )
-        if is_under( os.path.normpath( facts.main_checkout ), folder ) or is_under( folder, os.path.normpath( facts.main_checkout ) ):
+        folder = normalize_path( folder )
+        if is_under( normalize_path( facts.main_checkout ), folder ) or is_under( folder, normalize_path( facts.main_checkout ) ):
             return f"a shared folder holds the main checkout or lies inside it: {folder}"
-    worktree = os.path.normpath( facts.worktree )
+    worktree = normalize_path( facts.worktree )
     for folder in folders + [ TMP_FOLDER ]:
         if folder != worktree and is_under( worktree, folder ):     return f"a writable folder holds the worktree: {folder}"
     for folder in folders:
         if not host.is_folder( folder ):                            return f"a writable folder does not exist: {folder}"
-    git = os.path.join( os.path.normpath( facts.main_checkout ), ".git" )
+    git = os.path.join( normalize_path( facts.main_checkout ), ".git" )
     if not host.is_folder( git ) or host.is_link( git ):            return f"the main checkout's .git is not a folder: {git}"
     for work in [ os.path.join( git, name ) for name in GIT_WORK_FOLDERS ]:
         if host.is_link( work ):                                    return f"a work folder of the main checkout's .git is a link: {work}"
@@ -256,8 +260,8 @@ def find_rendered_holds( facts, host ):
           kernel renders before it launches, so a place that is missing is a fault of the launch. Also when a place
           holds a link, a file with a second name or a folder that cannot be read (`find_content_fault`).
     """
-    worktree, places = os.path.normpath( facts.worktree ), []
-    for place in dict.fromkeys( os.path.normpath( place ) if os.path.isabs( place ) else place for place in facts.rendered_places ):
+    worktree, places = normalize_path( facts.worktree ), []
+    for place in dict.fromkeys( normalize_path( place ) if os.path.isabs( place ) else place for place in facts.rendered_places ):
         if not os.path.isabs( place ):                raise BoxRefused( f"a protected file or folder is not absolute: {place}" )
         if os.path.dirname( place ) != worktree:      raise BoxRefused( f"a protected file or folder is not directly inside the worktree: {place}" )
         if host.is_link( place ):                     raise BoxRefused( f"a protected file or folder is a link and cannot be held: {place}" )
@@ -317,9 +321,9 @@ def find_machine_wide_holds( facts, folders, host ):
           link, or does not exist: bubblewrap would make an empty file on the host for it, which no engine can read.
           Also when a hook file has a second name, whether or not this box holds it.
     """
-    home, holds = os.path.normpath( facts.home ), []
+    home, holds = normalize_path( facts.home ), []
     for name in MACHINE_WIDE_HOOKS:
-        path = os.path.normpath( os.path.join( home, name ) )
+        path = normalize_path( os.path.join( home, name ) )
         if os.path.dirname( path ) not in folders:
             if any( is_under( path, folder ) for folder in folders + [ TMP_FOLDER ] ):
                 raise BoxRefused( f"a machine-wide hook file is not directly inside a writable folder and cannot be held: {path}" )
@@ -348,7 +352,7 @@ def find_linked_parents( paths, host ):
     links = []
     for path in paths:
         above, found = os.path.dirname( path ), []
-        while above not in ( "/", "" ):
+        while above != os.path.dirname( above ):                   # the root, `//` or the empty word: the walk is done
             if host.is_link( above ): found.append( above )
             above = os.path.dirname( above )
         links += reversed( found )
@@ -377,7 +381,7 @@ def list_hidden_paths( facts, host ):
           when a folder above a name that is hidden is a link: bubblewrap cannot bind over or through a link it is
           given, and the text names it.
     """
-    home, state = os.path.normpath( facts.home ), [ os.path.normpath( facts.engine_state ) ] + [ os.path.normpath( folder ) for folder in facts.other_engine_state ]
+    home, state = normalize_path( facts.home ), [ normalize_path( facts.engine_state ) ] + [ normalize_path( folder ) for folder in facts.other_engine_state ]
     files  = [ expand_home( facts.key_file, home ) ] if facts.key_file else []
     if files and not os.path.isabs( files[ 0 ] ): raise BoxRefused( f"the key file's path is not absolute: {facts.key_file}" )
     files += [ os.path.join( home, name ) for name in ENGINE_SIGN_INS if not any( is_under( os.path.join( home, name ), folder ) for folder in state ) ]
@@ -389,11 +393,11 @@ def list_hidden_paths( facts, host ):
     folders += [ os.path.join( home, name ) for name in HIDDEN_HOME_FOLDERS ]
     if host.is_file( os.path.join( home, GIT_SIGN_IN_FILE ) ): folders.append( os.path.join( home, SSH_FOLDER ) )
     folders.append( WAYS_OUT_FOLDER.format( number=host.get_user_number() ) )
-    files, folders = [ os.path.normpath( path ) for path in files ], [ os.path.normpath( path ) for path in folders ]
+    files, folders = [ normalize_path( path ) for path in files ], [ normalize_path( path ) for path in folders ]
     links = [ path for path in dict.fromkeys( files + folders ) if host.is_link( path ) ]
     if links: raise BoxRefused( "a name to hide is a link, which cannot be hidden: " + ", ".join( links ) )
-    files   = [ path for path in dict.fromkeys( os.path.normpath( path ) for path in files ) if host.is_file( path ) or ( path in WAYS_OUT_FILES and host.exists( path ) ) ]
-    folders = [ path for path in dict.fromkeys( os.path.normpath( path ) for path in folders ) if host.is_folder( path ) ]
+    files   = [ path for path in dict.fromkeys( normalize_path( path ) for path in files ) if host.is_file( path ) or ( path in WAYS_OUT_FILES and host.exists( path ) ) ]
+    folders = [ path for path in dict.fromkeys( normalize_path( path ) for path in folders ) if host.is_folder( path ) ]
     above   = find_linked_parents( files + folders, host )
     if above: raise BoxRefused( "a folder above a name to hide is a link, which cannot be hidden through: " + ", ".join( above ) )
     return files, folders
@@ -422,7 +426,7 @@ def build_box_options( facts, host ):
     if fault: raise BoxRefused( fault )
     options = list( BASE_OPTIONS )
     for folder in folders: options += [ "--bind", folder, folder ]
-    git = os.path.join( os.path.normpath( facts.main_checkout ), ".git" )
+    git = os.path.join( normalize_path( facts.main_checkout ), ".git" )
     options += [ "--ro-bind", git, git ]                                   # after the writable folders: a worktree that is the main checkout does not make it writable
     for folder in list_git_work_folders( facts, host ): options += [ "--bind", folder, folder ]
     branches, replacements = find_git_holds( facts, host )
