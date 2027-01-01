@@ -2408,6 +2408,7 @@ class PersonaHost:
             try:
                 ledger = Ledger( os.path.join( directory, "inbox.json" ), self.get_zone(), self.clock )
                 if not ledger.read_file(): ledger = None                      # read before a wake rebuilds it from the log
+                if reading[ 0 ].exists(): os.listdir( reading[ 0 ] )             # a folder that cannot be listed would read as an empty log
                 records = read_records_newest_first( reading[ 0 ], opened=reading.append )
                 found.append( ( row, find_lost_arrivals( records, checked_at, self.get_zone(), ledger ), self.clock.time() ) )
             except Exception as error:                                        # one persona's file never stops the kernel's start

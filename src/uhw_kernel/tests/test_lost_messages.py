@@ -317,3 +317,21 @@ def test_a_new_persona_has_its_mark_from_its_spawn( tmp_path ):
             await kit.finish()
         return read_mark( kit, persona_id )
     assert asyncio.run( go() ) == 0.0
+
+
+def test_an_unreadable_log_folder_is_recorded_and_the_mark_stays( tmp_path ):
+    """
+    A folder that cannot be listed is a fault, not an empty log.
+
+    Ensures:
+        - a record names the folder, no card is posted and the mark is not moved.
+    """
+    kit = Kit( tmp_path )
+    plant_row( kit, "aaaa0001", "idle" )
+    folder = write_log( kit, "aaaa0001", [ received( "a" ) ] )
+    posted = capture_cards( kit )
+    folder.chmod( 0 )
+    try: look( kit )
+    finally: folder.chmod( 0o700 )
+    assert posted == [] and read_mark( kit, "aaaa0001" ) == 0.0
+    assert [ data[ "file" ] for kind, data in kit.records if kind == "inbox.lost_check_failed" ] == [ str( folder ) ]
