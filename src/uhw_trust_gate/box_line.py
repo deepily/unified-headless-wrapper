@@ -31,6 +31,12 @@ Added on Rick's third card for the same task, and not in the reference:
 - A work folder of the main checkout's `.git` that is a link, a broken link included, refuses the launch:
   `find_writable_fault`, after its check of `.git`. Nothing inside the four folders is read.
 
+Added on Rick's word so that no boxed persona writes the host's engine settings, and not in the reference:
+- Where a folder of the facts is the home folder's `.gemini/config`, the writable list names its `projects` folder in
+  its place: `list_writable_folders`. The other Antigravity sessions of the host load the rest of that folder, which the
+  read-only root holds, the machine-wide hook file with it. `find_machine_wide_holds` still refuses a link or a second
+  name of that file, and an absent one launches.
+
 Added for a path of two slashes, which Linux reads as one, and not in the reference:
 - Every path is normalised by the contract's `normalize_path`.
 - `find_linked_parents` ends on any path.
@@ -79,6 +85,7 @@ A folder above a name to hide that is a link refuses the launch, whichever way t
 The hook file every engine of a family reads on the host, `~/.gemini/config/hooks.json`, is read-only where its folder is
 writable. Three other places the engine reads hooks from were measured to end the gate, and this one is held unmeasured.
 The file has to exist to be held. The kernel makes it, outside any box, before a launch.
+(The box now writes only `projects` inside that folder, so the read-only root holds the file.)
 
 The frame is written once, in `frame_boxed_line`, which `build_boxed_line` calls: this file stands in place of the
 stopping frame's reference as well (how a boxed engine is stopped, Section 8).
@@ -110,6 +117,8 @@ GIT_WORK_FOLDERS    = ( "objects", "refs", "logs", "worktrees" )                
 BRANCHES_FOLDER     = "refs/heads"                                                    # of the main repository's `.git`: read-only again
 REPLACEMENTS_FOLDER = "refs/replace"                                                  # of the main repository's `.git`: seen empty and read-only
 MACHINE_WIDE_HOOKS  = ( ".gemini/config/hooks.json", )                                # of the home folder: the hook file every engine of the family reads on the host
+CONFIG_FOLDER       = ".gemini/config"                                                # of the home folder: every Antigravity session of the host loads it
+CONFIG_WRITABLE     = "projects"                                                      # all a boxed persona writes inside it
 TMP_FOLDER          = "/tmp"                                                          # writable in every box, by the base options
 NEVER_WRITABLE      = ( "/", "/home", "/mnt", "/usr", "/etc", "/var", "/run" )
 
@@ -170,10 +179,14 @@ def list_writable_folders( facts ):
         - The worktree; the engine's state folders; the persona's own state folder; the host's shared folders. `/tmp`
           is in the base options and is not listed. What is writable inside the main repository's `.git` is
           `list_git_work_folders`'s.
+        - The home folder's `.gemini/config` is never listed: its `projects` folder stands in its place, whichever field
+          of the facts names it and however it is written.
     """
     folders  = [ facts.worktree, facts.engine_state ] + list( facts.other_engine_state )
     folders += ( [ facts.persona_folder ] if facts.persona_folder else [] ) + list( facts.shared_folders )
-    return list( dict.fromkeys( normalize_path( folder ) for folder in folders ) )
+    config  = normalize_path( os.path.join( facts.home, CONFIG_FOLDER ) )
+    folders = [ normalize_path( folder ) for folder in folders ]
+    return list( dict.fromkeys( os.path.join( config, CONFIG_WRITABLE ) if folder == config else folder for folder in folders ) )
 
 
 def list_git_work_folders( facts, host ):
@@ -317,7 +330,8 @@ def find_machine_wide_holds( facts, folders, host ):
         - A file whose folder no box writes is not returned: the read-only root already holds it. Its other names are
           not held, so a link or a second name of it is refused all the same. An absent file there is no fault.
         - A returned file lies directly inside a writable folder, which is a mount point of the box and cannot be
-          moved aside.
+          moved aside. `list_writable_folders` never lists the folder of `~/.gemini/config/hooks.json`, so a launch
+          gets no file back for it.
 
     Raises:
         - BoxRefused when the file lies deeper inside a writable folder (a folder above it could be moved aside), is a
@@ -415,8 +429,8 @@ def build_box_options( facts, host ):
         - In this order: the read-only root, the box's own `/dev` and `/proc`, `/tmp`; each writable folder; the main
           repository's `.git`, read-only again whatever holds it; its four work folders, writable; the folder of
           branches, read-only again; the folder of replacements, empty and read-only; each place the kernel rendered
-          into the worktree, read-only again; each machine-wide hook file, read-only again; each hidden file; each
-          hidden folder.
+          into the worktree, read-only again; each hidden file; each hidden folder. The machine-wide hook file has no
+          option of its own: no writable folder is its folder, so the read-only root holds it.
 
     Raises:
         - BoxRefused when a writable folder cannot be bound (`find_writable_fault`), when the folder of branches or
