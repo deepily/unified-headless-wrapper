@@ -2,6 +2,44 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 13:20 · The gate repairs live with Mr. Radio's box; sections AK, AL and AM's first part merged; the pin is Rick's next step (no gate named)
+
+**1. Live: `8646aea`,** the three repairs and Mr. Radio's box. The service restarted at 13:09 and reports ready; no persona was running. Mr. Radio read the deployed rules: five commands with two slashes are refused like their one-slash forms, and five ordinary ones pass. No persona was launched for it.
+**2. Merged at `83db101`, not live: sections AK, AL and AM's first part** (`6ac1ba0`). Its kernel and trust gate code is the same as `917e56f`, on which 4,285 unit tests passed (entry below). The docstring and naming tests pass on the merge itself. **The test VM tier has not run on it.** It needs the pin and a gap.
+**3. Until the pin, every launch is refused** once the service restarts on this code. The registry goes to schema 7 at that restart.
+**4. The pin, for Rick.** This replaces the lines in the entry of 12:04, which name an older commit. Both were tried at 13:12 under a throwaway home and printed `pinned 01723a62a63aa2995fce5dcf7816b4654d965eb8`:
+
+```bash
+git clone https://github.com/deepily/planning-is-prompting ~/.lupin/planning-is-prompting
+cd /mnt/lupin-data/unified-headless-wrapper-builder/src && LUPIN_ROOT=/mnt/lupin-data/lupin LUPIN_CONFIG_MGR_CLI_ARGS="config_path=/src/conf/lupin-app.ini splainer_path=/src/conf/lupin-app-splainer.ini config_block_id=Lupin:+Testing" ~/.venvs/lupin-arbiter/bin/python -m uhw_kernel.cli planning-is-prompting pin 01723a6
+```
+
+Then the builder restarts the service, and the test VM tier runs in a gap.
+
+**Owed to planning.** Built as the safe reading and marked in the code; they stop nothing.
+- (70) **The time in the pin's lock file.** Detail 390 orders UTC, and the kernel's own clock test allows no UTC write. Built: the app timezone with its offset.
+- (71) **A setup command's limit,** 600 seconds, and its record `{ command, exit_code: null, limit_seconds }`.
+- (72) **`dismissed` is a new spawn reason,** for a persona dismissed during its setup. The contract's closed set is now ten words.
+- (73) **Three refusals of a launch on which the plan is silent:** a symbolic link at a pinned path; a skill or workflow name in `SKILLS.yaml` that is more than one part of a path; a file standing where a skill's folder should be.
+
+**Readings for the stage batch** (sections AK and AL; those of AM's first part are in the entry of 2026-12-31 02:18 and count from this merge).
+- AK1: `skill_groups: []` is allowed and `null` is a fault. An empty list could have been refused.
+- AK4: a branch name given to the pin means `origin/<name>` after the fetch. It could have been the local branch, which a detached checkout never moves.
+- AK4: an untracked file counts as a change and refuses the pin. It could have been tracked changes alone.
+- AK4: a failed fetch refuses the pin. It could have pinned what is held.
+- AK4: `pinned_by` is the shell account's login. It could have been the Lupin login.
+- AK2: a vetting trial needs no project file, since it has no project. Every launch could have needed one, which would refuse every trial.
+- AK2: a new persona refused for its project file is told in the line for a refused engine launch. It could have had a line of its own.
+- AK5: one card for each failed setup step, at level alert. It could have been one card for each spawn.
+- AK5: a control character in any string of the project file is refused, so a setup command of several lines is too. Newline and tab could have been allowed there.
+- AL1: a skill group that the list does not name gives no skill. It could have been a refusal.
+- AL1: a template's tokens are replaced in `SKILL.md` only. They could have been replaced in the workflow too.
+- AL5: the mirror's folder is made at every launch, and a launch that cannot make it is refused. It could have gone on without it.
+
+**For the plan of a later stage:** `.lupin/` is now in git's exclude file, so a new `.lupin/project.yaml` needs `git add -f`.
+
+**Rows.** None closed: the two sections wait for the pin and the test VM tier. **Gates.** None.
+
 ## 2027-01-01 13:06 · The three gate and spawn repairs merged after the whole unit tier; the trial merge of AK, AL and AM's first part green; the handshake in review (no gate named)
 
 Cheech@dev's build ended at 12:51 and the test VM was free for the whole unit tier. Each run is on a clean archive of the commit; the docstring gate was run beside it in a git tree.
