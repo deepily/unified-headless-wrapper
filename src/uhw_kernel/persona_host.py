@@ -43,6 +43,7 @@ from uhw_kernel.host_scope import find_host_can_scope
 from uhw_kernel.events import InboundMessage, SessionState
 from uhw_kernel.frame_delivery import build_broadcast_acknowledger, build_receipt_sender
 from uhw_kernel.kernel_clock import get_now, get_zone
+from uhw_kernel.gate_rules import match_contract
 from uhw_kernel.inbox import Inbox, Ledger, find_lost_arrivals
 from uhw_kernel.rendered_places import write_whole_file
 from uhw_kernel.job_table import run_on_loop
@@ -3594,7 +3595,7 @@ def is_below_contract( row ):
     Raises:
         - nothing
     """
-    return not row.trial and ( row.client_api is None or row.client_api < API_MINIMUM )
+    return not row.trial and match_contract( None, row, API_MINIMUM ) is not None      # the gate's own test; it reads no call
 
 
 class Handshake:
