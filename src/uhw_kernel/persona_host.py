@@ -3167,6 +3167,7 @@ class PersonaHost:
             - writes `respin.rehydrated` with `record_path`, `record_sha256` and `wait_seconds`
             - the mirror holds the record as `<slug>-<persona id>.md` with its time; a copy that fails is written as
               `respin.mirror_failed` and told by a card, and the re-spin goes on
+            - a pipe or a hard link the copy replaced is written as `respin.mirror_replaced`, with no card
 
         Raises:
             - nothing beyond what writing a record raises
@@ -3176,7 +3177,10 @@ class PersonaHost:
             "record_path": record.path, "record_sha256": hashlib.sha256( data ).hexdigest(), "wait_seconds": handshake.get_wait_seconds() } )
         folder = self.find_repository_mirror_path( self.find_main_checkout_of( row ) )
         name   = f"{build_memento_slug( row.voice_persona, row.role )}-{row.persona_id}.md"
-        try: write_mirror_record( folder, name, data, record.modified_at )
+        try:
+            planted = write_mirror_record( folder, name, data, record.modified_at )
+            if planted is not None:
+                self.write_persona_record( row.persona_id, "respin.mirror_replaced", { "path": os.path.join( folder, name ), "found": planted, "level": ALERT } )
         except OSError as error:
             reason = error.strerror or type( error ).__name__
             self.write_persona_record( row.persona_id, "respin.mirror_failed", { "path": os.path.join( folder, name ), "reason": reason, "level": ALERT } )

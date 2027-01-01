@@ -11,7 +11,7 @@ import types
 
 import pytest
 
-from uhw_kernel import persona_host
+from uhw_kernel import memento_files, persona_host
 from uhw_kernel.events import InboundMessage
 from uhw_kernel.kernel_service import ServiceContext, serve_kernel
 from uhw_kernel.memento_files import write_mirror_record
@@ -370,7 +370,185 @@ def test_the_mirror_copy_never_writes_through_what_is_planted_at_its_place( tmp_
     if planted == "folder":    place.mkdir()
     refused = planted in ( "folder", "folder link" )
     with pytest.raises( OSError ) if refused else contextlib.nullcontext():
-        write_mirror_record( str( folder ), place.name, b"record", 1000.0 )
+        assert write_mirror_record( str( folder ), place.name, b"record", 1000.0 ) == ( planted if planted in ( "pipe", "hard link" ) else None )
     assert ( other / "key" ).read_bytes() == b"secret" and sorted( os.listdir( other ) ) == [ "key" ]
     assert [ name for name in os.listdir( folder ) if name.endswith( ".tmp" ) ] == []
     if not refused: assert place.read_bytes() == b"record" and not place.is_symlink() and place.stat().st_mtime == 1000.0
+
+
+@pytest.mark.parametrize( "planted", [ "pipe", "hard link", None ] )
+def test_a_pipe_or_hard_link_replaced_in_the_mirror_is_written_as_a_fault( tmp_path, monkeypatch, planted ):
+    """Ensures: `respin.mirror_replaced` names what was there; a plain destination, none."""
+    def answer( kit, persona_id, session, count ):
+        """Ensures: a record, and something planted where its copy goes."""
+        row = kit.registry.get_row( persona_id )
+        write_memento( row )
+        folder = kit.host.find_repository_mirror_path( kit.host.find_main_checkout_of( row ) )
+        place  = os.path.join( folder, f"{persona_host.build_memento_slug( row.voice_persona, row.role )}-{persona_id}.md" )
+        os.makedirs( folder, exist_ok=True )
+        if planted == "pipe": os.mkfifo( place )
+        if planted == "hard link":
+            ( tmp_path / "key" ).write_bytes( b"secret" )
+            os.link( tmp_path / "key", place )
+    kit, found = respin( tmp_path, monkeypatch, answer=answer )
+    assert [ data[ "found" ] for data in records( kit, found, "respin.mirror_replaced" ) ] == ( [ planted ] if planted else [] )
+    assert len( records( kit, found, "respin.rehydrated" ) ) == 1 and cards( kit ) == []
+
+
+def test_a_temporary_name_planted_as_a_link_is_not_followed( tmp_path, monkeypatch ):
+    """Ensures: `OSError`, and the link's target keeps its bytes."""
+    ( tmp_path / "key" ).write_bytes( b"secret" )
+    folder = tmp_path / "repository"
+    folder.mkdir()
+    ( folder / ".planted.tmp" ).symlink_to( tmp_path / "key" )
+    monkeypatch.setattr( memento_files.secrets, "token_hex", lambda size: "planted" )
+    with pytest.raises( OSError ): write_mirror_record( str( folder ), "sam-aaaa0001.md", b"record", 1000.0 )
+    assert ( tmp_path / "key" ).read_bytes() == b"secret" and os.listdir( folder ) == [ ".planted.tmp" ]
+
+
+def test_a_record_swapped_for_a_link_after_the_search_is_copied_as_it_was_read( tmp_path, monkeypatch ):
+    """Ensures: the mirror holds the bytes the search read, never the linked file's."""
+    ( tmp_path / "key" ).write_bytes( b"THE-KEY" )
+    made, real = {}, persona_host.PersonaHost.find_new_record
+
+    def find_new_record( host, row, began ):
+        """Ensures: the real search, then the swap."""
+        found = real( host, row, began )
+        if found is not None:
+            os.remove( found[ 0 ].path )
+            os.symlink( tmp_path / "key", found[ 0 ].path )
+        return found
+    monkeypatch.setattr( persona_host.PersonaHost, "find_new_record", find_new_record )
+
+    def answer( kit, persona_id, session, count ):
+        """Ensures: a record."""
+        made[ "data" ] = write_memento( kit.registry.get_row( persona_id ) )[ 1 ]
+    kit, found = respin( tmp_path, monkeypatch, answer=answer )
+    [ mirrored ] = list( ( tmp_path / "home" / ".lupin" / "mementos" ).rglob( f"*-{found[ 'persona_id' ]}.md" ) )
+    assert mirrored.read_bytes() == made[ "data" ] and "THE-KEY" not in found[ "written" ][ -1 ]
+
+
+def search( tree, began ):
+    """Ensures: what the kernel's search gives the planted persona in `tree`."""
+    return persona_host.PersonaHost.find_new_record( None, types.SimpleNamespace( workspace=str( tree ), persona_id="aaaa0001" ), began )
+
+
+def plant( folder, modified_at, name=".claude-memento-x-aaaa0001.md", written_at="2027-01-01T12:00:00-05:00" ):
+    """Ensures: a record of the planted persona in `folder`, modified at `modified_at`."""
+    folder.mkdir( parents=True, exist_ok=True )
+    path = folder / name
+    path.write_text( f"<!-- memento-record: persona=x persona_id=aaaa0001 written_at={written_at} slot=root -->\nbody\n" )
+    os.utime( path, ( modified_at, modified_at ) )
+    return path
+
+
+def test_a_record_counts_only_when_modified_after_the_request( tmp_path ):
+    """Ensures: the request's own time is not after it; a microsecond later is."""
+    plant( tmp_path, 1000.0 )
+    assert search( tmp_path, 1000.0 ) is None
+    plant( tmp_path, 1000.000001 )
+    assert search( tmp_path, 1000.0 ) is not None
+
+
+def test_an_old_record_claiming_a_future_writing_time_is_not_taken( tmp_path ):
+    """Ensures: the file's time decides, not the stamp's claim."""
+    plant( tmp_path, 900.0, written_at="2099-01-01T00:00:00-05:00" )
+    assert search( tmp_path, 1000.0 ) is None
+
+
+def test_a_rewritten_pointer_does_not_make_an_old_record_new( tmp_path ):
+    """Ensures: a pointer newer than the request is no record."""
+    record = plant( tmp_path, 900.0 )
+    ( tmp_path / ".claude-memento-x.md" ).write_text( f"{record.name}\n" )
+    assert search( tmp_path, 1000.0 ) is None
+
+
+@pytest.mark.parametrize( "where", [ "mirror", "tree/io/mementos", "tree/.claude/tmp", "tree/tmp", "other-tree" ] )
+def test_a_newer_record_outside_the_worktrees_root_is_not_found( tmp_path, where ):
+    """Ensures: the root slot alone is searched."""
+    ( tmp_path / "tree" ).mkdir()
+    plant( tmp_path / where, 2000.0, name="x-aaaa0001.md" if where == "mirror" else ".claude-memento-x-aaaa0001.md" )
+    assert search( tmp_path / "tree", 1000.0 ) is None
+
+
+def test_an_old_record_amended_after_the_request_is_found( tmp_path, monkeypatch ):
+    """Ensures: what counts is that the file changed since the ask (question 64)."""
+    made = {}
+    def during_ask( kit, persona_id, session, count ):
+        """Ensures: the old record is appended to."""
+        with open( made[ "path" ], "a" ) as stream: stream.write( "amended\n" )
+        os.utime( made[ "path" ], ( time.time() + 5.0, time.time() + 5.0 ) )
+    real = persona_host.PersonaHost.ask_for_memento
+
+    async def ask_for_memento( host, row, session, trigger ):
+        """Ensures: a record an hour old is there when the ask begins."""
+        made[ "path" ] = write_memento( row, offset=-3600.0 )[ 0 ]
+        return await real( host, row, session, trigger )
+    monkeypatch.setattr( persona_host.PersonaHost, "ask_for_memento", ask_for_memento )
+    kit, found = respin( tmp_path, monkeypatch, answer=during_ask )
+    assert len( found[ "asked" ] ) == 1 and [ data[ "record_path" ] for data in records( kit, found, "respin.rehydrated" ) ] == [ made[ "path" ] ]
+
+
+def test_each_ask_gets_the_whole_limit( tmp_path, monkeypatch ):
+    """Ensures: the second ask waits as long as the first, whatever the first used."""
+    waits, real = [], persona_host.PersonaHost.wait_for_turn
+
+    async def wait_for_turn( host, session, seconds=None ):
+        """Ensures: the limit given is noted."""
+        waits.append( seconds )
+        return await real( host, session, seconds )
+    monkeypatch.setattr( persona_host.PersonaHost, "wait_for_turn", wait_for_turn )
+    respin( tmp_path, monkeypatch, timeout=7 )
+    assert waits == [ 7, 7 ]
+
+
+def test_two_urgent_messages_are_carried_in_order_once( tmp_path, monkeypatch ):
+    """Ensures: both reach the new process, first before second, each one time."""
+    hang( monkeypatch )
+    async def during( kit, persona_id, session, client ):
+        """Ensures: two urgent messages, then the operator's cut."""
+        for number, words in enumerate( ( "first urgent", "second urgent" ), 1 ):
+            await kit.host.deliver( kit.registry.get_row( persona_id ), InboundMessage( persona_id, f"n-{number}", "voice", "web", words, True, 1764608500.0 + number ) )
+        kit.host.end_handshake( persona_id, persona_host.NOW )
+    kit, found = respin( tmp_path, monkeypatch, during=during )
+    after = "".join( found[ "written" ][ 1: ] )
+    assert after.count( "first urgent" ) == 1 and after.count( "second urgent" ) == 1 and after.index( "first urgent" ) < after.index( "second urgent" )
+
+
+@pytest.mark.parametrize( "record_lands", [ False, True ] )
+def test_now_twice_or_as_the_record_lands_gives_one_new_process( tmp_path, monkeypatch, record_lands ):
+    """Ensures: one launch, one ask."""
+    if not record_lands: hang( monkeypatch )
+    seen = {}
+    def answer( kit, persona_id, session, count ):
+        """Ensures: with `record_lands`, the record and `--now` together."""
+        seen[ "launches" ] = kit.launches
+        if record_lands:
+            write_memento( kit.registry.get_row( persona_id ) )
+            kit.host.end_handshake( persona_id, persona_host.NOW )
+
+    async def during( kit, persona_id, session, client ):
+        """Ensures: `--now` twice."""
+        for _ in range( 2 ):
+            await client.post( f"/personas/{persona_id}/respin", json={ "trigger": "operator", "now": True } )
+    kit, found = respin( tmp_path, monkeypatch, answer=answer, during=during, timeout=60 )
+    assert kit.launches == seen[ "launches" ] + 1 and len( found[ "asked" ] ) == 1
+
+
+def test_a_persona_held_for_its_quota_is_not_asked_or_re_spun( tmp_path, monkeypatch ):
+    """Ensures: no request, no launch, and `respin_while_held`."""
+    kit = Kit( tmp_path, first_turn=True )
+
+    async def go():
+        """Ensures: one spawn, a hold, one re-spin."""
+        async with kit.client() as client:
+            persona_id = await kit.spawn( client )
+            await kit.finish()
+            asked, launches = answer_requests( monkeypatch, lambda session, count: None ), kit.launches
+            kit.host.sessions[ persona_id ].hold_cause = "quota"
+            await asyncio.wait_for( kit.host.begin_respin( kit.registry.get_row( persona_id ), "operator" ), 10 )
+            assert asked == [] and kit.launches == launches
+            assert [ data[ "reason" ] for kind, data in kit.records if kind == "session.resume_deferred" ] == [ "respin_while_held" ]
+            kit.host.sessions[ persona_id ].hold_cause = None
+            await kit.stop_all()
+    run( go() )
