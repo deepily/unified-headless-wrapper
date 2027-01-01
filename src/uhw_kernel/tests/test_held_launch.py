@@ -4,10 +4,14 @@ A launch held as refused or silent keeps the engine version and a digest of the 
 Both are kept in memory with the hold, so that the next message can tell whether anything changed.
 """
 import os
+import subprocess
+import sys
+from pathlib import Path
 from unittest import mock
 
 import pytest
 
+from uhw_kernel import launch
 from uhw_kernel.launch import Launch, compute_launch_digest
 from uhw_kernel.tests.test_session import Harness, finish, run
 
@@ -86,3 +90,25 @@ def test_lifting_the_hold_forgets_what_was_kept( tmp_path ):
         assert session.held_engine_version is None and session.held_launch_digest is None
         await finish( harness )
     run( go() )
+
+
+BUILD_ONCE = """
+import sys, time
+from pathlib import Path
+time.time = lambda: float( sys.argv[ 2 ] )
+from uhw_kernel import launch
+from uhw_kernel.tests.test_pinned_launch import build, make_source
+launch.jetski_family.refuse_snap_binary = lambda path: None
+folder = Path( sys.argv[ 1 ] )
+_, made = build( folder, make_source( folder ) )
+print( launch.compute_launch_digest( made ) )
+"""
+
+
+def test_one_real_launch_built_in_two_processes_at_two_times_has_one_digest( tmp_path ):
+    """Ensures: nothing that varies between builds, such as a set's order or the time, reaches the digest."""
+    ( tmp_path / "w" ).mkdir()
+    package = str( Path( launch.__file__ ).parent.parent )
+    digests = [ subprocess.run( [ sys.executable, "-c", BUILD_ONCE, str( tmp_path ), when ], env={ **os.environ, "PYTHONPATH": package, "PYTHONHASHSEED": seed },
+                                capture_output=True, text=True, timeout=60, check=True ).stdout.strip() for seed, when in ( ( "1", "1000000" ), ( "2", "2000000000" ) ) ]
+    assert len( digests[ 0 ] ) == 64 and digests[ 0 ] == digests[ 1 ]
