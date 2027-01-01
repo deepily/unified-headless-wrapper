@@ -966,7 +966,7 @@ def test_contract_7_health_answers_while_the_registry_lock_is_held_and_status_sh
     contract = ( "persona_id role engine engine_version model reported_model project sender_id manager_id state topic voice_persona host billing workspace log_dir cgroup_path "
                  "created_at updated_at last_event_at idle_since hibernated_at closed_at closed_reason harvested_at harvested_by pressure memory capped owed hold stalled "
                  "pokes_this_episode crash_looping crash_count crashed_at resume_reason settings client_api upgrade_pending spawn dismiss open_call process_id conversation_id "
-                 "turn_count kit_commit mandates_sha256 stopped_at stopped_in_turn interrupted_block" ).split()
+                 "turn_count planning_is_prompting_commit mandates_sha256 stopped_at stopped_in_turn interrupted_block" ).split()
     assert [ name for name in contract if name not in row.json() ] == []                    # every row field of Section 10.3 is present
 
 

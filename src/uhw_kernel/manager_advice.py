@@ -26,6 +26,7 @@ REFUSED    = "refused"                                                       # a
 LOOPING    = "looping"                                                       # the crash guard fired: no engine starts until a re-spin or a dismissal
 CRASHED    = "crashed"                                                       # an engine ended in the middle of a turn
 OVERDUE    = "overdue"                                                       # a memento still owed at the next day's check
+SETUP      = "setup"                                                         # a worktree's setup step failed at a spawn
 
 RESPIN    = "respin"
 ADVISE    = "advise"
@@ -217,6 +218,22 @@ def build_refused_launch_advice( name, engine_sentence ):
         - nothing
     """
     return Advice( ALERT, REFUSED, f"{name} did not start: {build_refused_launch_cause( engine_sentence )}." )
+
+def build_setup_failed_advice( name, number, total, started=True ):
+    """
+    Build advice for a persona that remains although one of its worktree's setup steps failed.
+
+    Requires:
+        - number is the failed step, from 1; total is the count of steps; started says whether the engine started.
+
+    Ensures:
+        - Returns an alert advice: with `started`, the ruled sentence (detail 391); without, one that is not yet ruled.
+
+    Raises:
+        - nothing
+    """
+    ending = "the persona was started without it" if started else "the persona is not started yet"     # Not ruled: the second ending
+    return Advice( ALERT, SETUP, f"{name}'s worktree setup failed at step {number} of {total}; {ending}." )
 
 def build_vetting_refused_advice( name ):
     """
