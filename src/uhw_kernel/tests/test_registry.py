@@ -808,3 +808,31 @@ def test_a_registry_of_schema_six_renames_the_commit_and_loads( tmp_path ):
     written = json.loads( path.read_text() )
     assert written[ "schema_version" ] == 7 and "kit_commit" not in written[ "rows" ][ 0 ]
     assert registry.get_row( "a1b2c3d4" ).planning_is_prompting_commit == "abc" and ( tmp_path / "registry.json.v6" ).exists()
+
+
+def test_a_flush_whose_rename_fails_leaves_no_temporary_file( tmp_path, monkeypatch ):
+    """
+    Verify a failed flush leaves the folder as it was, and a written registry has mode 0600.
+
+    Requires:
+        - tmp_path is a writable temporary directory.
+
+    Ensures:
+        - The written file's mode is 0600.
+        - A flush whose rename fails raises `OSError`, keeps the old file and leaves nothing beside it.
+
+    Raises:
+        - AssertionError when a file is left behind or the mode differs.
+    """
+    registry, _, _ = make( tmp_path )
+    registry.flush()
+    before = ( tmp_path / "registry.json" ).read_bytes()
+    assert ( tmp_path / "registry.json" ).stat().st_mode & 0o777 == 0o600
+
+    def refuse_rename( *arguments, **keywords ):
+        """Raise as a rename the host refuses."""
+        raise OSError( "refused" )
+    monkeypatch.setattr( "os.replace", refuse_rename )
+    with pytest.raises( OSError ): registry.flush()
+    assert [ entry.name for entry in tmp_path.iterdir() ] == [ "registry.json" ]
+    assert ( tmp_path / "registry.json" ).read_bytes() == before

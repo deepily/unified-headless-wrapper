@@ -9,7 +9,6 @@ import json
 import os
 import secrets
 import shutil
-import tempfile
 import time
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
@@ -17,6 +16,7 @@ from pathlib import Path
 from uhw_kernel.admission import MANAGER_ROLES, admit
 from uhw_kernel.config.configuration_reread import build_refusal_detail, build_refusal_message, build_refused_census
 from uhw_kernel.config.configuration_tables import ConfigurationError
+from uhw_kernel.rendered_places import write_whole_file
 
 SCHEMA_VERSION  = 7
 STATES          = ( "provisioning", "idle", "busy", "awaiting_human", "quota_blocked", "login_held", "interrupting", "respawning", "respinning",
@@ -466,18 +466,15 @@ class Registry:
 
         Ensures:
             - Parent directories are created if missing.
-            - The whole registry is written to a temporary file in the same folder, synced, and renamed over the target file.
+            - The whole registry is written by `rendered_places.write_whole_file`, mode 0600: a temporary file in the same folder,
+              synced, and renamed over the target file; a failed write or rename removes the temporary file and keeps the old one.
 
         Raises:
             - OSError when directory creation, writing, syncing, or replacing the file fails.
         """
         self.path.parent.mkdir( parents=True, exist_ok=True )
         document = { "schema_version": self.schema_version, "rows": [ asdict( row ) for row in self.rows.values() ] }
-        with tempfile.NamedTemporaryFile( "w", encoding="utf-8", dir=self.path.parent, prefix=".registry-", delete=False ) as temporary:
-            json.dump( document, temporary )
-            temporary.flush()
-            os.fsync( temporary.fileno() )
-        os.replace( temporary.name, self.path )
+        write_whole_file( str( self.path ), json.dumps( document ), mode=0o600 )
 
     # ------------------------------------------------------------------ rows
 
