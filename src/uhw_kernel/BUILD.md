@@ -2,6 +2,22 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 22:00 · The tmux folder, the trial's real worktree and Registry.flush are merged, with the trust gate's git entry refusal behind them (no gate)
+
+**Merged** at `1ffe655` (Rio's `3f874d8`, `aa0fd88`, `7c3122a`; Tiberius's Registry.flush `313f07d`; seven reuse records `27d7c43`, `1226884`) and then Mr. Radio's refusal `69393bf` at `982cb22`. Rows `bbacdbaa`, `35318477`, `a0b70957`.
+
+- **The tmux folder (`bbacdbaa`):** the kernel makes `/tmp/tmux-<uid>` with mode 700 before each launch where it is absent (Rick's card, by Mr. Radio).
+- **The trial (`35318477`):** a vetting trial gets a real worktree: `git init`, one empty commit with the author on the command line, `git worktree add --detach`. The three git commands drop inherited `GIT_` variables (Chloé's case). `persona_host.py` made the same main checkout and is covered. `box_host_check.py` is unchanged: it only lists hidden paths and never reaches the refusal (Mr. Radio, 19:49). Four box tests that used a stand-in folder now use a real git entry.
+- **Registry.flush (`a0b70957`):** writes through `rendered_places.write_whole_file`, mode 0600. **Reading:** a failed write or rename now removes its temporary file; the other reading was to keep the leftover, as today's `flush` does.
+- **Left as they are (Chloé's F2, F3):** a failing git hook names no command; tests can create the real tmux folder where it is absent. Neither holds the merge.
+
+| Tier | Result |
+|---|---|
+| Whole unit tier on `1ffe655` and again on `982cb22` (with the refusal) | **4,647 passed** each time, 0 failed, 1 skipped, 1 expected failure |
+| Reuse lookups, seven changed functions (21:43 to 21:52) | complete, none refused; all ruled DISTINCT by Tiberius |
+
+**Owed to planning.** Question (94) stands (`turn_end.py` and `quota_turn.py`: standard library only). **Readings for the stage batch.** The Registry.flush cleanup above; alternative: keep the leftover. **Renamed names.** None.
+
 ## 2027-01-01 19:22 · The tidy of thirteen repeated functions is merged (no gate)
 
 Merged `83634c1` at `ce5bc73`: the thirteen functions the 518 reuse lookups found repeating another one now call it (`manager_advice.build_human_card`, `inbox.format_clock`, `settings_digest.compute_canonical_digest`, `file_reading.read_json_object`, `gate_reader.list_text_programs`, `find_record_level`, `quota_turn`), with the twelve fresh reuse records and the wiki pins. Whole unit tier on the merge: **4,634 passed**, 0 failed, same count as before. Tiberius ruled the twelve lookups distinct; Rachel agrees (`.scratch/tidy/second-read.md`). Rows `52f760d1` and `a0b70957`. Held out for planning's question (94): `30247a5` and `8ba819f` (`turn_end.py` and `quota_turn.py` import only the standard library).
