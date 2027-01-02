@@ -406,20 +406,6 @@ def list_command_parts( call ):
     return [ act.text for acts in call.acts or () for act in acts ]
 
 
-def list_part_programs( part ):
-    """
-    Return the programs one part may run, by their last path parts.
-
-    Ensures:
-        - A part with no prefix word runs its first word only, so `echo kill` runs `echo`.
-        - A part that begins with a prefix word (`sudo`, `timeout`, `nice` and the rest) may run any later word, so `sudo echo kill` is judged as `kill`.
-
-    Raises:
-        - nothing
-    """
-    return list_text_programs( part )
-
-
 def find_container_roles( words ):
     """
     Return the roles of the Lupin containers a command's words name, in the table's order.
@@ -509,7 +495,7 @@ def match_liveness( call, row ):
     """
     for part in list_command_parts( call ):
         words = split_command( part )
-        if is_kernel_stop( words, list_part_programs( part ) ) or any( CONTAINER_RULES[ role ] == LIVENESS_RULE for role in list_stopped_roles( words ) ): return LIVENESS_REASON
+        if is_kernel_stop( words, list_text_programs( part ) ) or any( CONTAINER_RULES[ role ] == LIVENESS_RULE for role in list_stopped_roles( words ) ): return LIVENESS_REASON
     return None
 
 
@@ -528,7 +514,7 @@ def is_database_command( words, text ):
     Raises:
         - nothing
     """
-    if any( program in DATABASE_CLIENTS for program in list_part_programs( text ) ): return True
+    if any( program in DATABASE_CLIENTS for program in list_text_programs( text ) ): return True
     if find_command_verb( words, "alembic", { "downgrade" } ) is not None: return True
     if any( role.endswith( "database" ) for role in list_entered_roles( words ) ): return True
     names_database = bool( find_container_roles( words ) ) and any( role.endswith( "database" ) for role in find_container_roles( words ) ) or "postgres" in text.lower()
@@ -679,7 +665,7 @@ def find_kill_key( call, row, decides=STRINGS ):
         if not is_own_task( shape ): return ( KILL_RULE, "task", shape[ "task_id" ] )
     for part in list_command_parts( call ):
         words = split_command( part )
-        killer = None if process_scoped else next( ( program for program in list_part_programs( part ) if program in KILL_COMMANDS ), None )
+        killer = None if process_scoped else next( ( program for program in list_text_programs( part ) if program in KILL_COMMANDS ), None )
         if killer is not None: return ( KILL_RULE, "process", " ".join( words[ words.index( killer ) + 1 : ] if killer in words else [] ) )
         unit = next( ( word for word in words if word.startswith( "lupin" ) ), None )
         if unit is not None and find_command_verb( words, "systemctl", SERVICE_VERBS ) is not None: return ( KILL_RULE, "unit", unit )

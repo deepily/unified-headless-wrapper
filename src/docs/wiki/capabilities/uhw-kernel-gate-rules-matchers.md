@@ -10,7 +10,7 @@ pins:
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_credential_read@2fb01ac472
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_credential_print@8125287c43
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_direct_call@ed5f025c3c
-  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness@b6fe342d6f
+  - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness@427d20e3e2
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_database@ceb5e73c35
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_history@6952dbf84e
   - unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_kill@decb993dcc

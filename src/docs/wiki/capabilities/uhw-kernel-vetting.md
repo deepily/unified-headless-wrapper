@@ -3,8 +3,7 @@ capability: uhw-kernel-vetting
 pin_algorithm: py3.13.xd4331a
 pins:
   - unified-headless-wrapper-builder:uhw_kernel.vetting.find_vetted_engines_path@5f285e3499
-  - unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines@c0a87c3d46
-  - unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry@401c2d165d
+  - unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry@0d1dcb6b35
   - unified-headless-wrapper-builder:uhw_kernel.vetting.build_program_key@cac6a08f24
   - unified-headless-wrapper-builder:uhw_kernel.vetting.is_judged@7b13dd618b
   - unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict@02934bdcd1
@@ -22,7 +21,7 @@ pins:
 
 `uhw_kernel.vetting` owns the vetted-versions file, `~/.lupin/kernel/engines/vetted-engines.json`, which holds an engine, then a version, then an entry. It decides what a launch does under the `vet` engine update policy. The trial that earns a verdict is on [[uhw-kernel-vetting-trial]] and [[uhw-kernel-trial-runner]].
 
-- `find_vetted_engines_path` returns the file's path under a home folder. `read_vetted_engines` reads it as a dict, an empty one when it is absent, and raises on a damaged file so nothing is written over it.
+- `find_vetted_engines_path` returns the file's path under a home folder. `file_reading.read_json_object` reads it as a dict, an empty one when it is absent, and raises on a damaged file so nothing is written over it.
 - `change_entry` is the one function that writes the file: it reads, alters one entry and writes the whole file, with nothing awaited between. `record_verdict` stores a verdict through it and keeps the tool gate's `unknown_tools_seen`. `rewrite_program_key` changes only the key of a judged version.
 - `build_program_key` builds the cache key of a program file from its path, inode and modified time. `read_program_key` stats the file a launch runs and builds it. `find_version_by_program_key` finds the version made from that very file, so `--version` need not run.
 - `is_judged` says whether an entry holds a verdict, `passed` or `refused`. `find_previous_interrupt` returns the protocol-interrupt answer of an engine's latest judged entry.

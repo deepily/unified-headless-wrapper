@@ -11,7 +11,7 @@ from pathlib import Path
 from uhw_kernel.tests.project_paths import get_package_root
 from uhw_kernel import builtin_tools, control_api, gate, gate_rules
 from uhw_kernel.gate import ASK, ENFORCE, OBSERVE, OFF, Rule
-from uhw_kernel.settings_digest import compute_settings_digest
+from uhw_kernel.settings_digest import compute_canonical_digest, compute_settings_digest
 
 
 def match_shell( word, reason ):
@@ -57,10 +57,10 @@ class TheIdentifierAndTheDigest( unittest.TestCase ):
         """Verify the digest of a fixed call is a fixed value."""
         arguments = { "cwd": "/w", "command": "echo café" }
         text      = '{"command":"echo café","cwd":"/w"}'
-        self.assertEqual( gate.digest_arguments( arguments ), hashlib.sha256( text.encode( "utf-8" ) ).hexdigest() )
-        self.assertEqual( gate.digest_arguments( arguments ), gate.digest_arguments( dict( reversed( list( arguments.items() ) ) ) ) )   # the keys' order does not matter
-        self.assertEqual( gate.digest_arguments( {} ), "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a" )
-        self.assertNotEqual( gate.digest_arguments( arguments ), gate.digest_arguments( { **arguments, "cwd": "/x" } ) )
+        self.assertEqual( compute_canonical_digest( arguments ), hashlib.sha256( text.encode( "utf-8" ) ).hexdigest() )
+        self.assertEqual( compute_canonical_digest( arguments ), compute_canonical_digest( dict( reversed( list( arguments.items() ) ) ) ) )   # the keys' order does not matter
+        self.assertEqual( compute_canonical_digest( {} ), "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a" )
+        self.assertNotEqual( compute_canonical_digest( arguments ), compute_canonical_digest( { **arguments, "cwd": "/x" } ) )
 
 
 class TheOrder( unittest.TestCase ):
@@ -165,7 +165,7 @@ class TheRecord( unittest.TestCase ):
         kind, fields, durable = self.build( call, step=19, conversation_id="c-1" )
         self.assertEqual( ( kind, durable ), ( "gate.allow", False ) )
         self.assertEqual( fields, { "rule": None, "role": "implementer", "tool": "shell", "engine_tool": "run_command", "call_id": "g-0a1b2c3d4e5f",
-                                    "args_sha256": gate.digest_arguments( call[ "arguments" ] ), "mode": "allow", "step": 19, "conversation_id": "c-1", "from_subagent": False,
+                                    "args_sha256": compute_canonical_digest( call[ "arguments" ] ), "mode": "allow", "step": 19, "conversation_id": "c-1", "from_subagent": False,
                                     "caller_identity": "asserted" } )
 
     def test_each_kind_its_fields_and_whether_it_is_synced( self ):
@@ -271,8 +271,8 @@ class OneCanonicalFormForTheKernel( unittest.TestCase ):
 
         The settings digest of the existing test's pairs keep their values.
         """
-        self.assertEqual( gate.digest_arguments( { "command": "ls -l", "cwd": "/w" } ), hashlib.sha256( b'{"command":"ls -l","cwd":"/w"}' ).hexdigest() )
-        self.assertEqual( gate.digest_arguments( { "name": "caf\u00e9" } ), hashlib.sha256( '{"name":"caf\u00e9"}'.encode( "utf-8" ) ).hexdigest() )
+        self.assertEqual( compute_canonical_digest( { "command": "ls -l", "cwd": "/w" } ), hashlib.sha256( b'{"command":"ls -l","cwd":"/w"}' ).hexdigest() )
+        self.assertEqual( compute_canonical_digest( { "name": "caf\u00e9" } ), hashlib.sha256( '{"name":"caf\u00e9"}'.encode( "utf-8" ) ).hexdigest() )
         self.assertEqual( compute_settings_digest( {} ), "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a" )
 
     def test_every_word_identify_caller_can_return_is_in_the_identities( self ):

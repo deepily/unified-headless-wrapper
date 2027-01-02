@@ -182,24 +182,3 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_wat
 RULING unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_watch_memory :: DISTINCT it is the levels table's entry for a memory watch record, carrying the record's own alert :: reuse-receipt: e14b07ad737b3be5 :: search: rs-5a6aef88a4
 REUSE-OUTCOME e14b07ad737b3be5 :: rs-5a6aef88a4 :: WROTE_NEW returns alert or notice :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
-
-## `log.mapper.get_level_of_worktree`
-
-```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.worktree.find_record_level :: SAME_JOB :: the function that does all of its work
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.worktree.create_worktree :: UNRELATED :: does not grade a worktree record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.log.mapper._level_of_exit :: UNRELATED :: does not grade a worktree record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.worktree.build_record_fields :: UNRELATED :: does not grade a worktree record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level :: RELATED :: calls it through the table
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_job_finished :: UNRELATED :: does not grade a worktree record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.worktree.run_git :: UNRELATED :: does not grade a worktree record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.run_process :: UNRELATED :: does not grade a worktree record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.credential_invariants.KernelRefused :: UNRELATED :: does not grade a worktree record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not grade a worktree record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.main :: UNRELATED :: does not grade a worktree record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.caller_word.find_refused_pair :: UNRELATED :: does not grade a worktree record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.frame_delivery.build_receipt_sender :: UNRELATED :: does not grade a worktree record
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: rs-5a8602ca04 :: unified-headless-wrapper-builder:uhw_kernel.launch_outcome.read_engine_sentence :: UNRELATED :: does not grade a worktree record
-RULING unified-headless-wrapper-builder:uhw_kernel.log.mapper.get_level_of_worktree :: DUPLICATE :: reuse-receipt: d75d19d2fd478d92
-REUSE-OUTCOME d75d19d2fd478d92 :: rs-5a8602ca04 :: REUSED unified-headless-wrapper-builder:uhw_kernel.worktree.find_record_level :: 9da055ed-3038-441d-875a-019d134a56eb#diff
-```

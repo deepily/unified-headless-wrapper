@@ -268,6 +268,7 @@ def apply_overage_setting( home, overage, write_record ):
 
     Raises:
         - ValueError when `overage` is neither `never` nor `allow`
+        - OSError when a settings file cannot be read or written
     """
     if overage not in ( "never", "allow" ): raise ValueError( f"overage is never or allow, not {overage!r}" )
     wanted = overage == "allow"

@@ -18,18 +18,20 @@ REUSE-OUTCOME fdf32033bae18d96 :: rs-2bdc00f358 :: WROTE_NEW the cache key of a 
 
 ## `vetting.change_entry`
 
+Repeated by the author (Tiberius) after the tidy of the repeated functions, worktree on `361b134`. Rulings rest on the source.
+
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: RELATED :: The read it starts from.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: RELATED :: Callers that hand it their change.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: RELATED :: Callers that hand it their change.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.api.KernelServices :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.GuardPool.run_call :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.job_table.run_on_loop :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-3c3307437e :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_on_loop :: UNRELATED :: Loaders, thread hand-offs and settlements that call for other work.
-RULING unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: DISTINCT It is the one write of the vetted-versions file, applying a change to one entry. :: reuse-receipt: 71715cdaff5628cc :: search: rs-3c3307437e
-REUSE-OUTCOME 71715cdaff5628cc :: rs-3c3307437e :: WROTE_NEW the change of a vetting entry :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-2e39df099d :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object :: RELATED :: it calls this to read the file
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-2e39df099d :: unified-headless-wrapper-builder:uhw_kernel.vetting.record_verdict :: RELATED :: a caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-2e39df099d :: unified-headless-wrapper-builder:uhw_kernel.vetting.rewrite_program_key :: RELATED :: a caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-2e39df099d :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: RELATED :: reads the same file and writes nothing
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-2e39df099d :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not write the vetted-versions file
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-2e39df099d :: unified-headless-wrapper-builder:uhw_kernel.__main__.load_trust_gate :: UNRELATED :: does not write the vetted-versions file
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-2e39df099d :: unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate :: UNRELATED :: does not write the vetted-versions file
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-2e39df099d :: unified-headless-wrapper-builder:uhw_kernel.notifications.build_reply_poster :: UNRELATED :: does not write the vetted-versions file
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: rs-2e39df099d :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.make_shared_hook_file :: UNRELATED :: does not write the vetted-versions file
+RULING unified-headless-wrapper-builder:uhw_kernel.vetting.change_entry :: DISTINCT it is the one write of the vetted-versions file, applying a change to one entry :: reuse-receipt: 36bf7d7df082e353 :: search: rs-2e39df099d
+REUSE-OUTCOME 36bf7d7df082e353 :: rs-2e39df099d :: WROTE_NEW reads the file with read_json_object and writes it whole :: 52f760d1-d23f-488c-adfb-fad4efe30895#diff
 ```
 
 ## `vetting.decide_at_launch`
@@ -175,24 +177,6 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_program_key ::
 SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_program_key :: rs-21274d7d39 :: unified-headless-wrapper-builder:uhw_kernel.cli.get_socket_path :: UNRELATED :: File facts and paths for other purposes.
 RULING unified-headless-wrapper-builder:uhw_kernel.vetting.read_program_key :: DISTINCT It finds the program a launch runs and keys it by real path, inode and modified time. :: reuse-receipt: 82f4449b770c8728 :: search: rs-21274d7d39
 REUSE-OUTCOME 82f4449b770c8728 :: rs-21274d7d39 :: WROTE_NEW the key of an engine's program file :: 9da055ed-3038-441d-875a-019d134a56eb#diff
-```
-
-## `vetting.read_vetted_engines`
-
-```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_text_file :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.read_vetted_data :: RELATED :: The host's guarded read above it.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.file_reading.read_text_file :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.describe_engines :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.read_plain_text :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.lupin_sender.send_request :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.admit_spawn :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: Text readers, requests and wiring.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: rs-6ea1633287 :: unified-headless-wrapper-builder:uhw_kernel.api.find_idempotent_reply :: UNRELATED :: Text readers, requests and wiring.
-RULING unified-headless-wrapper-builder:uhw_kernel.vetting.read_vetted_engines :: DUPLICATE :: reuse-receipt: fed69e874af6b02f
-REUSE-OUTCOME fed69e874af6b02f :: rs-6ea1633287 :: REUSED unified-headless-wrapper-builder:uhw_kernel.file_reading.read_json_object :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
 
 ## `vetting.record_verdict`

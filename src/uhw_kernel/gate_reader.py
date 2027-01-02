@@ -219,6 +219,8 @@ def list_text_programs( text ):
 
     Ensures:
         - They come from `command_parts.list_program_words`, the one source of program names.
+        - A text with no prefix word runs its first word only, so `echo kill` runs `echo`.
+        - A text that begins with a prefix word (`sudo`, `timeout`, `nice` and the rest) may run any later word, so `sudo echo kill` is judged as `kill`.
 
     Raises:
         - nothing

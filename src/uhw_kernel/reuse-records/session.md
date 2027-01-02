@@ -590,3 +590,27 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.get_sender_of :: rs
 RULING unified-headless-wrapper-builder:uhw_kernel.session.get_sender_of :: DISTINCT It picks the sender of a message from four fields in a fixed order. :: reuse-receipt: c0d22850140afb41 :: search: rs-67e349e56a
 REUSE-OUTCOME c0d22850140afb41 :: rs-67e349e56a :: WROTE_NEW the name of a message's sender :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `session.Session.get_clock_words`
+
+Repeated by the author (Tiberius) after the tidy of the repeated functions, worktree on `361b134`. Rulings rest on the source.
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.inbox.format_clock :: RELATED :: it calls this, which takes the seconds and the zone
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_clock_words :: RELATED :: the same call over the keeper's own clock and zone
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_time :: RELATED :: formats a whole timestamp, not the HH:MM:SS of a head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.quota_keeper.QuotaKeeper.get_moment :: UNRELATED :: does not word a session's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.watch.render :: UNRELATED :: does not word a session's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.jobs.Daily.describe_cadence :: UNRELATED :: does not word a session's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.shim.jetski_family_hook.read_application_time :: UNRELATED :: does not word a session's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.format_precise_time :: UNRELATED :: does not word a session's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_first_turn_block :: UNRELATED :: does not word a session's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.kernel_clock.get_now :: RELATED :: gives the datetime that format_clock words
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not word a session's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: does not word a session's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.provision :: UNRELATED :: does not word a session's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: does not word a session's clock for a block head
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: rs-230eacf850 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.handle_exit :: UNRELATED :: does not word a session's clock for a block head
+RULING unified-headless-wrapper-builder:uhw_kernel.session.Session.get_clock_words :: DISTINCT it words the session's own present time, from its collaborators' clock and zone, as a manager's block head :: reuse-receipt: 43c038c8cc0e3d94 :: search: rs-230eacf850
+REUSE-OUTCOME 43c038c8cc0e3d94 :: rs-230eacf850 :: WROTE_NEW calls format_clock with the session's clock and zone :: 52f760d1-d23f-488c-adfb-fad4efe30895#diff
+```

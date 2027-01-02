@@ -104,17 +104,6 @@ def get_level_of_engine_login( data ):
     return ALERT if data.get( "state" ) == "lapsed" else INFO
 
 
-def get_level_of_worktree( data ):
-    """
-    Requires:
-        - data is a dict; `setup`, when present and not None, is a list of steps
-
-    Ensures:
-        - returns alert when the tree was refused or a setup step ended with an exit code other than 0, info otherwise
-    """
-    return find_record_level( data )
-
-
 def get_level_of_resume_deferred( data ):
     """
     Requires:
@@ -216,7 +205,7 @@ LEVELS = {
     "engine.model_unplaced"          : ALERT,
     "api.refused"                    : get_level_of_api_refused,
     "engine.login"                   : get_level_of_engine_login,
-    "provision.worktree"             : get_level_of_worktree,
+    "provision.worktree"             : find_record_level,
     "session.resume_deferred"        : get_level_of_resume_deferred,
     "watch.memory"                   : get_level_of_watch_memory,
     "api.version_refused"            : NOTICE,

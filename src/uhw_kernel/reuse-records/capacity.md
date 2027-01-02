@@ -46,3 +46,24 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.capacity.has_room_to_wake :
 RULING unified-headless-wrapper-builder:uhw_kernel.capacity.has_room_to_wake :: DISTINCT it applies the one-persona room check for a wake, which check_capacity does for a batch of spawns :: reuse-receipt: 459179fc77a65012 :: search: rs-2e340c182f
 REUSE-OUTCOME 459179fc77a65012 :: rs-2e340c182f :: WROTE_NEW lets an awake persona through and otherwise needs one engine to fit :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `capacity.get_running_rows`
+
+Repeated by the author (Tiberius) after the tidy of the repeated functions, worktree on `361b134`. Rulings rest on the source.
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: rs-97aa169782 :: unified-headless-wrapper-builder:uhw_kernel.quota_turn.is_running :: RELATED :: the same test over one dict row; both read NOT_RUNNING
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: rs-97aa169782 :: unified-headless-wrapper-builder:uhw_kernel.log.sweep.get_registry_states :: UNRELATED :: does not filter rows to the running ones
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: rs-97aa169782 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.count_census :: UNRELATED :: does not filter rows to the running ones
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: rs-97aa169782 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.list_rows :: RELATED :: lists rows without filtering by state
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: rs-97aa169782 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.plan_reattach :: UNRELATED :: does not filter rows to the running ones
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: rs-97aa169782 :: unified-headless-wrapper-builder:uhw_kernel.capacity.sum_committed_bytes :: RELATED :: its caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: rs-97aa169782 :: unified-headless-wrapper-builder:uhw_kernel.admission.admit :: UNRELATED :: does not filter rows to the running ones
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: rs-97aa169782 :: unified-headless-wrapper-builder:uhw_kernel.turn_end_cycle.build_signature :: UNRELATED :: does not filter rows to the running ones
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: rs-97aa169782 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not filter rows to the running ones
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: rs-97aa169782 :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.admit_spawn :: UNRELATED :: does not filter rows to the running ones
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: rs-97aa169782 :: unified-headless-wrapper-builder:uhw_kernel.capacity.has_room_to_wake :: UNRELATED :: does not filter rows to the running ones
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: rs-97aa169782 :: unified-headless-wrapper-builder:uhw_kernel.admission.defer_wake :: UNRELATED :: does not filter rows to the running ones
+RULING unified-headless-wrapper-builder:uhw_kernel.capacity.get_running_rows :: DISTINCT it filters a list of row objects to those running; is_running judges one row held as a dict :: reuse-receipt: ca7a14134239777c :: search: rs-97aa169782
+REUSE-OUTCOME ca7a14134239777c :: rs-97aa169782 :: WROTE_NEW filters by quota_turn's NOT_RUNNING states :: 52f760d1-d23f-488c-adfb-fad4efe30895#diff
+```

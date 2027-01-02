@@ -2,7 +2,7 @@
 capability: uhw-kernel-gate-settlement
 pin_algorithm: py3.13.xd4331a
 pins:
-  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_unknown_tool_card@a16c9e9bb0
+  - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_unknown_tool_card@25b2b7414d
   - unified-headless-wrapper-builder:uhw_kernel.gate_settlement.build_settle_gate@25a9b7abb6
 ---
 # Effects after a gate decision

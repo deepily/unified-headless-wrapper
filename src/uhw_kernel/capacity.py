@@ -11,6 +11,7 @@ from uhw_kernel.file_reading import find_field_value, read_text_file
 from uhw_kernel.manager_advice import advise_manager, build_kill_advice
 from uhw_kernel.memory_kill_watch import read_oom_kill_count
 from uhw_kernel.persona_name import get_name_of
+from uhw_kernel.quota_turn import NOT_RUNNING
 
 GIBIBYTE             = 1024 ** 3
 HIBERNATED_STATE     = "hibernated"   # the one state whose persona has given up its room (decision 30)
@@ -81,7 +82,7 @@ def get_running_rows( rows ):
     Raises:
         - nothing
     """
-    return [ row for row in rows if row.state not in ( "closed", "hibernated" ) ]
+    return [ row for row in rows if row.state not in NOT_RUNNING ]
 
 
 def sum_committed_bytes( rows, table ):

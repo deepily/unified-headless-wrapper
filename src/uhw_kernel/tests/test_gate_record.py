@@ -11,7 +11,7 @@ import pytest
 
 from uhw_kernel import api, gate
 from uhw_kernel.gate import Decision
-from uhw_kernel.settings_digest import compute_settings_digest
+from uhw_kernel.settings_digest import compute_canonical_digest, compute_settings_digest
 
 ARGUMENTS = { "cwd": "/w", "command": "echo café" }
 ALLOW     = Decision( True, None, "allow", None )
@@ -56,7 +56,7 @@ def test_the_call_identifier_has_one_form():
 
 def test_the_digest_of_a_fixed_call_is_a_fixed_value():
     """
-    Verify digest_arguments.
+    Verify compute_canonical_digest on a call's arguments.
 
     Ensures:
         - The digest is the SHA-256 of the sorted, spaceless, unescaped JSON, whatever the key order.
@@ -66,10 +66,10 @@ def test_the_digest_of_a_fixed_call_is_a_fixed_value():
         - AssertionError when a digest differs.
     """
     text = '{"command":"echo café","cwd":"/w"}'
-    assert gate.digest_arguments( ARGUMENTS ) == hashlib.sha256( text.encode( "utf-8" ) ).hexdigest()
-    assert gate.digest_arguments( ARGUMENTS ) == gate.digest_arguments( dict( reversed( list( ARGUMENTS.items() ) ) ) )
-    assert gate.digest_arguments( {} ) == "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
-    assert gate.digest_arguments( ARGUMENTS ) != gate.digest_arguments( { **ARGUMENTS, "cwd": "/x" } )
+    assert compute_canonical_digest( ARGUMENTS ) == hashlib.sha256( text.encode( "utf-8" ) ).hexdigest()
+    assert compute_canonical_digest( ARGUMENTS ) == compute_canonical_digest( dict( reversed( list( ARGUMENTS.items() ) ) ) )
+    assert compute_canonical_digest( {} ) == "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    assert compute_canonical_digest( ARGUMENTS ) != compute_canonical_digest( { **ARGUMENTS, "cwd": "/x" } )
 
 
 def test_the_settings_digest_is_the_value_it_was_before_the_shared_helper():
@@ -104,7 +104,7 @@ def test_each_kind_of_record_has_its_fields( decision, kind, durable ):
     assert ( record_kind, record_durable ) == ( kind, durable )
     assert fields[ "rule" ] == decision.rule and fields[ "mode" ] == decision.mode
     assert ( fields[ "role" ], fields[ "tool" ], fields[ "engine_tool" ], fields[ "call_id" ] ) == ( "implementer", "shell", "run_command", "g-0a1b2c3d4e5f" )
-    assert fields[ "args_sha256" ] == gate.digest_arguments( ARGUMENTS )
+    assert fields[ "args_sha256" ] == compute_canonical_digest( ARGUMENTS )
     assert fields[ "from_subagent" ] is False and fields[ "caller_identity" ] == "witnessed"
     assert ( "reason" in fields ) == ( decision.reason is not None ) and ( "ticket" in fields ) == ( decision.ticket is not None )
     for name in ( "step", "conversation_id", "engine_call_id", "root_conversation_id", "parent_conversation_id" ): assert name not in fields

@@ -283,23 +283,25 @@ REUSE-OUTCOME f3e51db1beb09056 :: rs-ad6d330b8b :: WROTE_NEW returns the differi
 
 ## `gate_reader.list_text_programs`
 
+Repeated by the author (Tiberius) after the tidy of the repeated functions, worktree on `361b134`. Rulings rest on the source.
+
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_program_words :: RELATED :: it calls this
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_programs :: RELATED :: the same listing over a whole line
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_part_programs :: RELATED :: returns exactly this function's answer under another name
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_judged_parts :: UNRELATED :: does not list one part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_command_parts :: UNRELATED :: does not list one part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_texts :: UNRELATED :: does not list one part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: UNRELATED :: does not list one part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_handed_texts :: UNRELATED :: does not list one part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.command_parts.split_outside_quotes :: UNRELATED :: does not list one part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.command_parts.find_shell_text :: UNRELATED :: does not list one part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: UNRELATED :: does not list one part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: UNRELATED :: does not list one part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: UNRELATED :: does not list one part's programs
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-ceb74c322a :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.Act :: UNRELATED :: does not list one part's programs
-RULING unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: DISTINCT it lists the program names of one part from list_program_words, the one source, and gate_rules wraps it :: reuse-receipt: 61e815e37c2cf497 :: search: rs-ceb74c322a
-REUSE-OUTCOME 61e815e37c2cf497 :: rs-ceb74c322a :: WROTE_NEW returns the names only :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_program_words :: RELATED :: it calls this and drops the arguments
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_programs :: RELATED :: splits a whole line into judged parts first; this takes one text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.list_judged_parts :: UNRELATED :: does not list a text's programs
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_strings :: RELATED :: a caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_command_parts :: UNRELATED :: does not list a text's programs
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.split_outside_quotes :: UNRELATED :: does not list a text's programs
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.command_parts.split_words :: UNRELATED :: does not list a text's programs
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.read_acts :: UNRELATED :: does not list a text's programs
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_command_texts :: UNRELATED :: does not list a text's programs
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.list_judged_shapes :: UNRELATED :: does not list a text's programs
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.find_kill_key :: RELATED :: a caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.is_database_command :: RELATED :: a caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.gate_rules.match_liveness :: RELATED :: a caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: rs-a3e07c6a36 :: unified-headless-wrapper-builder:uhw_kernel.gate_reader.Act :: UNRELATED :: does not list a text's programs
+RULING unified-headless-wrapper-builder:uhw_kernel.gate_reader.list_text_programs :: DISTINCT it lists the program names of one judged text from list_program_words, the one source, without splitting a line into parts :: reuse-receipt: 82dadc881dd9ae3e :: search: rs-a3e07c6a36
+REUSE-OUTCOME 82dadc881dd9ae3e :: rs-a3e07c6a36 :: WROTE_NEW returns the names only, and its docstring states the prefix-word reading :: 52f760d1-d23f-488c-adfb-fad4efe30895#diff
 ```
 
 ## `gate_reader.read_acts`
