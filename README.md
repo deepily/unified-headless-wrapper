@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**Phase 1: 18 rows open** (the vetting stage 0, the PiP port 6, the proof workload 3, the relocation 9), and 0 owed now. On the whole page, every later phase included: 149 open, 304 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2027-01-01 16:45).
+**Phase 1: 18 rows open** (the vetting stage 0, the PiP port 6, the proof workload 3, the relocation 9), and 0 owed now. On the whole page, every later phase included: 149 open, 305 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2027-01-01 22:00).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -54,7 +54,7 @@ Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **0 open.**
 
 Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **6 open.**
 
-- **The build:** **Rick passed the stop by card to the builder, 2027-01-01 at about 16:44** (her entry of 16:45). Everything is merged; offered at `f6af6d7`: the unit tier, 4,616 passed; the stop's tests each passed on an engine, with a test plugin for one setting Lupin's deployed files lack, `kernel respin timeout seconds` (her figures; not run by planning). **Not live:** the merged kernel refuses to start on Lupin's deployed settings until that setting is deployed, which Rick has asked to be done now, not at the next regular deploy; the live service stays on `ecfc22d`. Left after the deploy: the restart and five tests without the plugin (row 453). Not proved at the stop: Splainer-2; the restart half of a held launch on an engine; the Convention tests and PiP's remaining files, which come after the relocation.
+- **The build:** **Rick passed the stop by card to the builder, 2027-01-01 at about 16:44, and the merged kernel is live on Lupin's deployed settings since 19:08** (her entries of 16:45 and 19:15). At `63bee09`: the unit tier, 4,634 passed; the test VM tier with the box on and no stand-in, 64 passed, 0 failed, among them Kernel-2, Bootstrap-1, Pressure-6, Card-1 and both card tests of Voice-6 (her figures; not run by planning). The tidy of thirteen repeated functions is merged (her entry of 19:22). The tmux folder, the trial's real worktree and `Registry.flush` are merged at `9a020c1`, the unit tier 4,647 passed (her entry of 22:00). **The service was stopped at 23:00 and the test VM restarted at 23:08; the kernel is not running at 00:15 on 2027-01-02** (read by planning on the host). Not proved at the stop: the restart half of a held launch on an engine; the Convention tests and PiP's remaining files, which come after the relocation. Left: PiP's remaining files, a stage of its own that needs planning's plan; the push of PiP's port branch, on Rick's yes.
 - [ ] **329** · the builder's persona (files the ticket), then the keeper of · The generic cascaded review is amended so that every review writes the line for each new thing (`REUSE-OUTCOME`), in the first round, with the tools' …
 - [ ] **362** · a trust-gate session; the kernel session then names it in th · A trust-gate session takes up the kernel's handoff of the thirteen things its Phase 1 build does not hold (twelve classes of the tool approvals table …
 - [ ] **429** · a UHW session; Rick for the key · Write the narrative of the voice tool server's start for kernel personas, and put its decisions: the role's tools, the gating of each call, the key …
@@ -68,7 +68,7 @@ Closed by: one AGY persona by voice for one working day on the test VM, no termi
 
 - [ ] **430** · a UHW session; Rick if (2) turns out to be something he woul · Answer the builder's three items from the trial's third run (her entry of 2026-12-21 16:55, "Owed to planning"): (1) whether planning wants from her …
 - [ ] **451** · a UHW session; the builder for what `amend` writes · Say what bounds a memento record that grows by one part at each re-spin. From a persona's second re-spin on, the handshake amends its record (detail …
-- [ ] **453** · lupin's implementer (the deploy); the builder (her rows `27b · After Lupin's next deploy to the test VM, the kernel is restarted on the merged code and five tests are run without the test plugin. The merged …
+- [ ] **454** · a UHW session; the trust gate's root for the rulings' text · Record the kernel's side of the box hardening in a spec. Built by the builder on rulings of Rick's that reached her through the trust gate's builder, …
 
 ### Phase 1 · the relocation into lupin, which closes Phase 1
 
