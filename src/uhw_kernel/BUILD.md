@@ -2,6 +2,25 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 19:15 · The engine gap after the promotion: the kernel makes `config/projects`, the live service runs on the merged code (no gate)
+
+**Head `63bee09`** (merge of planning's `cf0a50f`, details 547 to 582). It holds Rio's `f25914f` (the kernel makes `~/.gemini/config/projects`, detail 559), `1b8a8a6` (`find_branch` opens HEAD through the descriptor, detail 556), Mr. Radio's box merges `401b4e5`, `42c068d`, `91f66a7` (`c0af3e1`) and Rio's `0adceca` (the persona push test makes its home with the kernel's own function).
+
+| Tier | Result |
+|---|---|
+| Whole unit tier on a clean archive of `63bee09` (six parts, 18:20 to 18:24) | **4,634 passed**, 1 skipped (a normal checkout has no folder of worktrees), 1 expected failure, 0 failed |
+| Test VM tier with the box on, Lupin's deployed settings, no stand-in, `UHW_TEST_ENGINES=agy` (18:24 to 19:08; log `io/tmp/window-gap2-63bee09-182456.log`) | **64 passed**, 1 skipped (the viewer test on port 8000), 2 expected failures, 0 failed |
+
+Named for Mr. Radio, all passed: Kernel-2, Bootstrap-1, Pressure-6, Card-1, both Voice-6 card tests, the boxed write into the hook file.
+
+**The live kernel service** runs from the main clone since 19:08 (`WorkingDirectory` is the clone's `src`), on Lupin's deployed settings: `kernel respin timeout seconds` is 600 in both files, read back by mr radio@dev at 18:21 after the promotion to `3264182d0`. The worktree `live-ecfc22d` is no longer the service's folder. Row `89380d60`.
+
+**Reuse lookups for the tidy:** the twelve ran at 18:50 to 18:57 (eleven complete; `apply_overage_setting` refused as sensitive, its search recorded by entry). Tiberius ruled all twelve DISTINCT (`83634c1`, records only); Rachel read them again and agrees (`.scratch/tidy/second-read.md`). The model server is off since 18:58.
+
+**New rows** (`epic:uhw-box-hardening`, held): `bbacdbaa` the kernel makes `/tmp/tmux-<uid>` with mode 700 before each launch (Rick's card, by Mr. Radio); `35318477` a vetting trial, `box_host_check.py:81` and three tests get a real worktree and git entry, merged before Mr. Radio's refusal `e9dc4ae`.
+
+**Owed to planning.** Nothing new. **Readings for the stage batch.** None. **Renamed names.** None.
+
 ## 2027-01-01 16:45 · Phase 8's stop is passed; what the missing Lupin setting is (no gate)
 
 **Rick passed the stop** by card, about 16:44 ET: "Yeah, let's pass it now, but let's also make a note about what the missing setting was and file a ticket for Mr. radio".
