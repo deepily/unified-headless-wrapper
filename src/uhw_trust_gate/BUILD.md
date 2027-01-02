@@ -4,6 +4,43 @@ Kept by the trust-gate builder (Mr. Radio). Newest entry first.
 
 **Run the tests** from the clone's root: `.venv/bin/python -m pytest src/uhw_trust_gate` (the `.venv` holds `requirements.txt`).
 
+## The box closes the settings folder, the tmux folder and the other worktrees' git entries
+
+Five changes close ways by which a boxed persona could change what other sessions of this machine load or obey. Rick ruled each on a card, with "Yes" as recommended.
+
+**These ways were open in the live box until this build and the kernel's restart.** Each was measured on real bubblewrap before it was closed.
+
+- **The engine's settings folder,** `~/.gemini/config`, is read-only in the box but for `projects`. Every Antigravity session of the host loads the rest.
+- **A link or a second name there** refuses the launch, outside `projects`. So does a folder that cannot be read. The texts are those of the protected folders:
+    - `a protected folder contains a link and cannot be held: <link>`
+    - `a protected file has a second name and cannot be held: <file>`
+- **Any folder the box makes writable inside the settings folder** refuses it, `projects` excepted. Rick widened this from shared folders, through planning. Text: `a shared folder lies inside the engine's settings folder: <folder>`.
+- **The tmux folder** of the user is hidden where it exists at launch, so a persona cannot reach the host's terminals.
+- **Only the persona's own git entry** in `.git/worktrees` is writable. The box believes the entry only when it names the worktree back.
+- **What this costs,** and the card told him so:
+    - Plugins installed by links block a launch.
+    - A persona cannot use the host's tmux.
+    - A persona cannot make worktrees itself.
+- **The kernel's half** is by María's seats: the kernel makes `projects` before each launch. It is merged first, as `f25914f`.
+- **Commits:** `aaf74ca`, `8ce9cc1`, `3038047`, `5944833` and `9bcc243` by Pocholo. `8e329d7`, `04014e7` and `749c936` are mine. The merges are `401b4e5`, `42c068d` and `1b8a8a6`, by María.
+- **The as-built review passes in all parts,** by Sam. He found one fault, and it is repaired:
+    - The box read a whole file that a persona can write. A huge file would have filled the kernel's memory at the next launch.
+    - It now reads at most 8,192 bytes. A longer file is not believed.
+- **Not shown:** nobody tried to attach to a live tmux server from inside. The folder that holds its socket is seen empty.
+- **Tests:** the package gives 485 passed from a clean archive of `c0af3e1`, in four parts side by side.
+- **The full run found one old expectation.** A test still let a persona remove another worktree's entry. The code was right, and `c0af3e1` corrects the test.
+- **A boxed engine run on this box:** María's launch tests start a real Antigravity persona in it, and `Kernel-2` and `Bootstrap-1` pass. The whole tier gives 64 passed and none failed, on `63bee09`.
+- **The kernel's unit tier,** run by María on that commit: 4,634 passed and none failed.
+- **It is live on the test VM,** checked from inside a box built by the live code:
+    - The tmux folder is seen empty.
+    - The settings folder, its hook file and the other git entries are read-only.
+    - `projects` and the worktree's own git entry are writable.
+- **The reuse gate passes.** Three functions are new: `find_config_fault`, `find_own_git_entry` and `Host.read_text`. All are ruled `DISTINCT`, in `reuse-records/`.
+- **Two rulings for the next commit,** both by Rick on a card and not in this build:
+    - The kernel makes the user's tmux folder before each launch.
+    - The box refuses a launch when the worktree's git entry cannot be confirmed. Text: `the worktree's git entry cannot be confirmed: <worktree>`.
+- **The box is not finished with this.** Planning keeps the conditions, and the engine's other folder is measured next.
+
 ## The stop of the four refusals and the two-slash repair passed
 
 I asked on a card: "The four refusals and the two-slash repair are live, and every check passed. Do you sign them off?" Rick's answer: **"yes"**. It passes on `8646aea`.
