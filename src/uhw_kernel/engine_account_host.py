@@ -26,6 +26,7 @@ UNIFIED_TOKEN_FILE    = os.path.join( TOKEN_FOLDER, "antigravity-oauth-token-uni
 CONFIG_FOLDER         = os.path.join( ".gemini", "config" )          # the engine's other state folder, beside `TOKEN_FOLDER`; both engines
 SHARED_HOOK_FILE      = os.path.join( CONFIG_FOLDER, "hooks.json" )       # the hook file every engine of the family reads on the host; the box holds it read-only
 PROJECTS_FOLDER       = os.path.join( CONFIG_FOLDER, "projects" )         # the one folder of `CONFIG_FOLDER` the box leaves writable
+TMUX_FOLDER           = "/tmp/tmux-{number}"                                # tmux's sockets, by user number; the box sees the folder empty where it exists
 NO_HOOKS              = "{}"                                             # an empty set of hooks changes nothing for any other session
 ENGINE_SETTINGS_FILES = ( os.path.join( TOKEN_FOLDER, "settings.json" ), os.path.join( CONFIG_FOLDER, "config.json" ) )
 CREDIT_SWITCHES       = ( "useG1Credits", "useAiCredits" )
@@ -48,7 +49,7 @@ class MeterRead:
 
 def make_shared_hook_file( home ):
     """
-    Make the hook file, holding `{}`, and the projects folder, where absent (Rick's rulings).
+    Make the hook file, holding `{}`, and the projects and tmux folders, where absent (Rick).
 
     Requires:
         - home is the kernel account's home folder
@@ -60,6 +61,8 @@ def make_shared_hook_file( home ):
         - `<home>/.gemini/config/projects` is made when nothing has its name and `config` is no link; a folder there stays as it is
         - a `config` or `projects` made here is `0700`; one that stands keeps its mode
         - whatever has the projects folder's name already stays, and one that cannot be made is not said: the box judges both
+        - `/tmp/tmux-<user number>` is made `0700` when nothing has its name, so the box has it to hide; whatever has the name stays
+        - a tmux folder that cannot be made is not said
 
     Raises:
         - nothing: a hook file's failure is returned in words, and refuses no launch (not ruled, question 60)
@@ -69,6 +72,8 @@ def make_shared_hook_file( home ):
     with contextlib.suppress( OSError ):
         os.makedirs( config, TOKEN_FOLDER_MODE, exist_ok=True )
         if not os.path.islink( config ): os.mkdir( projects, TOKEN_FOLDER_MODE )       # never made through a link
+    with contextlib.suppress( OSError ):
+        os.mkdir( TMUX_FOLDER.format( number=os.getuid() ), TOKEN_FOLDER_MODE )         # tmux itself refuses a folder others can open
     try:
         os.makedirs( os.path.dirname( path ), exist_ok=True )
         write_whole_file( path, NO_HOOKS, keep_existing=True )

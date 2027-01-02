@@ -15,6 +15,7 @@ from uhw_kernel import deferred_wake, rendered_places, session as session_module
 from uhw_kernel.launch import LaunchRefused
 from uhw_kernel.planning_is_prompting import LOCK_PATH, PinError
 from uhw_kernel.project_file import ProjectFile, read_project_file
+from uhw_kernel.tests.start_support import build_linked_worktree
 from uhw_kernel.tests.test_launch_box import FakeAdmission
 from uhw_kernel.tests.test_persona_host import Kit, run, read_persona_records
 from uhw_kernel.tests.test_project_file import ODD_DOCUMENTS, build_odd_file
@@ -263,7 +264,14 @@ def test_on_the_real_box_the_setup_line_holds_each_place_read_only( home_folder,
     ( home_folder / "other" ).mkdir()
     kit.host.state.admission_reader.configuration = Kit( home_folder / "other" ).host.state.admission_reader.configuration
     kit.host.state.connection.key_file            = "~/.lupin/keys/kernel"
-    for name in ( "main/.git", "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( home_folder / name ).mkdir( parents=True, exist_ok=True )
+    for name in ( "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( home_folder / name ).mkdir( parents=True, exist_ok=True )
+    create = kit.host.create_tree
+
+    def create_linked_tree( main, root, persona_id ):
+        """Ensures: the tree is a real worktree, whose git entry the box confirms."""
+        build_linked_worktree( main, Path( root ) / "main" / persona_id )
+        return create( main, root, persona_id )
+    kit.host.create_tree = create_linked_tree
     lines, start = [], asyncio.create_subprocess_exec
 
     async def record( *words, **options ):

@@ -899,7 +899,7 @@ class PersonaHost:
         Ensures:
             - the places of `list_rendered_places` exist in the row's worktree; the launch renders them again and checks them
             - the persona's folder, `get_persona_directory`, exists: the box refuses a writable folder that does not
-            - the machine-wide hook file and the engine's projects folder are made, by `make_hook_file_before_launch`: the box needs both
+            - the machine-wide hook file, the engine's projects folder and the tmux folder are made, by `make_hook_file_before_launch`
 
         Raises:
             - LaunchRefused (`protected_folder_refused`) as `render_worktree` refuses
@@ -1267,7 +1267,8 @@ class PersonaHost:
         """
         row       = self.correct_sender( row )
         directory = self.get_persona_directory( row.persona_id )
-        main_checkout = row.workspace if row.trial else self.find_main_checkout( row.project )      # a trial has no project: its checkout is its own workspace, so its box opens no repository
+        # a trial has no project: its workspace is a worktree of the run's own repository, which is all its box opens
+        main_checkout = os.path.join( os.path.dirname( row.workspace ), vetting_trial.REPOSITORY_FOLDER ) if row.trial else self.find_main_checkout( row.project )
         self.main_checkouts[ row.persona_id ] = str( main_checkout )      # read here, never for a tool call (D22)
         if row.trial: version = row.engine_version                         # the check read it once; a trial reads it again never
         else:         version = await ( self.read_launch_engine_version( row.persona_id, row.engine ) if self.is_vetting() else self.read_version( row.engine ) )   # every spawn, re-spin and adoption: both binaries update themselves (adapter rule 2)
@@ -1546,10 +1547,10 @@ class PersonaHost:
 
     def make_hook_file_before_launch( self ):
         """
-        Make the hook file and the projects folder before a launch, and record a hook fault once.
+        Make the hook file and the projects and tmux folders, and record a hook fault once.
 
         Ensures:
-            - the hook file and `.gemini/config/projects` are made by `engine_account_host.make_shared_hook_file` under this host's home
+            - `engine_account_host.make_shared_hook_file` makes the hook file and `.gemini/config/projects` under this host's home, and the tmux folder
             - the first fault this host meets writes one `engine.hook_file_unusable` record with its path and reason; later ones write none
             - a record that cannot be written leaves one line on standard error
 

@@ -21,6 +21,7 @@ from uhw_kernel.tests import bootstrap_support as support
 from uhw_kernel.tests import pip_stand_in
 from uhw_kernel.tests.lupin_clone import TREES_NAME, clone_lupin_checkout, require_checkout_unchanged
 from uhw_kernel.tests.signed_in_client import SignedInClient, read_notification, run_test_account_kernel
+from uhw_kernel.tests.start_support import build_linked_worktree
 from uhw_kernel.tests.test_kernel_testvm import TURN_SECONDS, read_envelopes, run_command, run_kernel_on_clone, stop_persona
 from uhw_kernel.tests.test_setup_step import FakeAdmission, Kit, build_kit, read_setup, spawn
 from uhw_kernel.tests.test_testvm import start_on_the_real_files
@@ -452,7 +453,14 @@ def test_the_setup_commands_run_in_the_real_box_which_holds_the_main_checkout_an
     admission.configuration            = Kit( home_folder / "other" ).host.state.admission_reader.configuration
     kit.host.state.admission_reader    = admission
     kit.host.state.connection.key_file = "~/.lupin/keys/kernel"
-    for name in ( "main/.git", "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( home_folder / name ).mkdir( parents=True, exist_ok=True )
+    for name in ( "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( home_folder / name ).mkdir( parents=True, exist_ok=True )
+    create = kit.host.create_tree
+
+    def create_linked_tree( main, root, persona_id ):
+        """Ensures: the tree is a real worktree, whose git entry the box confirms."""
+        build_linked_worktree( main, Path( root ) / "main" / persona_id )
+        return create( main, root, persona_id )
+    kit.host.create_tree = create_linked_tree
     row, _ = spawn( kit )
     assert row.spawn == { "status": "spawned" }, row.spawn
     codes = [ step[ "exit_code" ] for step in read_setup( kit ) ]

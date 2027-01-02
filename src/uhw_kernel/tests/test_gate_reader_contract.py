@@ -15,6 +15,7 @@ from uhw_kernel import gate_reader
 from uhw_kernel.config.kernel_settings import SETTINGS
 from uhw_kernel.engine_account_host import make_shared_hook_file
 from uhw_kernel.tests.project_paths import get_project_root
+from uhw_kernel.tests.start_support import build_linked_worktree
 
 CONTRACT_RELATIVE = "src/rnd/v0.0.1/trust-gate/trust-gate.contract-1.json"
 
@@ -164,7 +165,8 @@ def test_the_real_box_line_accepts_the_kernels_facts_with_no_rendered_place( hom
             """
             return f"/usr/bin/{name}"
 
-    for name in ( "home", "main/.git", "worktree", "state" ): ( home_folder / name ).mkdir( parents=True )
+    for name in ( "home", "state" ): ( home_folder / name ).mkdir( parents=True )
+    build_linked_worktree( home_folder / "main", home_folder / "worktree" )          # the box refuses a worktree whose git entry it cannot confirm
     assert make_shared_hook_file( str( home_folder / "home" ) ) is None
     worktree = str( home_folder / "worktree" )
     facts    = gate_reader.BoxFacts( worktree, str( home_folder / "main" ), str( home_folder / "state" ), str( home_folder / "home" ), "~/k.key" )

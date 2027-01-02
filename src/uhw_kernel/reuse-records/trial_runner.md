@@ -188,24 +188,26 @@ REUSE-OUTCOME df89e27c81ab710c :: rs-81e1f1e325 :: WROTE_NEW the model a trial a
 
 ## `trial_runner.TrialRunner.run`
 
+Looked up by Tiberius, worktree on `313f07d` (`7c3122a` plus the flush change). Rulings rest on the source.
+
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner :: UNRELATED :: Other callers, loaders and fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_unfinished :: RELATED :: Steps it calls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.play :: RELATED :: Steps it calls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: RELATED :: Runs it under a time limit.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: RELATED :: Steps it calls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.close_unfinished :: RELATED :: Steps it calls.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_forced_vetting :: UNRELATED :: Other callers, loaders and fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: Other callers, loaders and fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_failed_spawn_fields :: UNRELATED :: Other callers, loaders and fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.vetting.TrialOutcome :: RELATED :: The outcome type it returns.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.quick_smoke_test :: UNRELATED :: Other callers, loaders and fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.__init__ :: UNRELATED :: Other callers, loaders and fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_memory :: UNRELATED :: Other callers, loaders and fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.exists :: UNRELATED :: Other callers, loaders and fields.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-b72b17abcf :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_context_windows :: UNRELATED :: Other callers, loaders and fields.
-RULING unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: DISTINCT It is one whole trial from the run directory and row to the outcome and the kept probe. :: reuse-receipt: 96b1a70b4b12354c :: search: rs-b72b17abcf
-REUSE-OUTCOME 96b1a70b4b12354c :: rs-b72b17abcf :: WROTE_NEW the run of a vetting trial :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_unfinished :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: RELATED :: a caller, which times and saves the trial
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner :: RELATED :: the class this method belongs to
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.play :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.close_unfinished :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_forced_vetting :: RELATED :: a caller under the engine's lock
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.build_failed_spawn_fields :: UNRELATED :: does not run a trial
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.check_vetting :: UNRELATED :: does not run a trial
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.vetting.TrialOutcome :: UNRELATED :: does not run a trial
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.quick_smoke_test :: UNRELATED :: does not run a trial
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.__init__ :: UNRELATED :: does not run a trial
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_memory :: UNRELATED :: does not run a trial
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.exists :: UNRELATED :: does not run a trial
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: rs-cc884391ce :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_tables.load_context_windows :: UNRELATED :: does not run a trial
+RULING unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: DISTINCT it is one whole trial, from the run directory and row to the outcome and the kept probe :: reuse-receipt: cb09c9c3c6549c76 :: search: rs-cc884391ce
+REUSE-OUTCOME cb09c9c3c6549c76 :: rs-cc884391ce :: WROTE_NEW takes its workspace from the run directory's worktree :: 35318477-f93d-41a9-9b91-3202078f141b#diff
 ```
 
 ## `trial_runner.TrialRunner.take_probe`

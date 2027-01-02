@@ -19,6 +19,7 @@ from uhw_kernel.control_api import KernelError
 from uhw_kernel.events import SessionState
 from uhw_kernel.launch import BOX_REFUSED, HOOK_CHECK_FAILED, SETTINGS_UNREADABLE, LaunchRefused, PROTECTED_FOLDER_REFUSED
 from uhw_kernel.manifest import ManifestError, build_role_tools
+from uhw_kernel.tests.start_support import build_linked_worktree
 from uhw_kernel.tests.fakes.program_support import install_program
 from uhw_kernel.tests.test_persona_host import Kit
 
@@ -124,7 +125,7 @@ def test_an_unseen_version_runs_one_trial_and_stores_a_complete_entry( tmp_path,
             assert name in entry, f"the entry has no field {name}"
         for name in vetting.TOOLS_FIELDS: assert name in entry[ "tools" ], f"the entry's tools have no part {name}"
         run_directory = Path( entry[ "run_directory" ] )
-        assert sorted( item.name for item in run_directory.iterdir() ) == [ "comparison.json", "frames", "gate-record", "session-folder", "workspace" ]
+        assert sorted( item.name for item in run_directory.iterdir() ) == [ "comparison.json", "frames", "gate-record", "repository", "session-folder", "workspace" ]
         assert entry[ "asked_model" ] == entry[ "reported_model" ] == MODEL
         assert [ json.loads( line )[ "kind" ] for line in ( run_directory / "gate-record" ).read_text().splitlines() ] == [ "gate.allow" ]
         trial = trialled.find_trial_row()
@@ -339,27 +340,62 @@ def test_three_trials_of_one_version_make_three_run_directories( tmp_path ):
     assert all( ( Path( path ) / "workspace" ).is_dir() for path in ( first, second, third ) )
 
 
-def test_a_trial_workspace_holds_a_real_git_folder_the_box_accepts( home_folder ):
+def test_a_trial_workspace_is_a_real_worktree_the_box_accepts( home_folder ):
     """
-    A `git init` gives the workspace a `.git` folder that the box accepts.
+    The trial's workspace is a detached worktree of the run's own repository.
 
-    The box takes the workspace for the main checkout; the first real AGY trial was refused for none.
+    The box refuses a persona whose worktree is the main checkout or whose git entry cannot be confirmed.
     """
     import subprocess
     from uhw_kernel.engine_account_host import make_shared_hook_file
     from uhw_kernel.persona_host import BoxFacts
     from uhw_trust_gate.box_line import build_boxed_line
-    path      = vetting_trial.build_run_directory( str( home_folder ), "agy", "1.6.1" )
-    workspace = Path( path ) / "workspace"
-    assert ( workspace / ".git" ).is_dir()
-    found = subprocess.run( [ "git", "rev-parse", "--git-dir" ], cwd=workspace, capture_output=True, text=True, check=False )
-    assert found.returncode == 0 and found.stdout.strip() == ".git"
-    home      = home_folder / "home"
-    folders   = [ home / ".gemini" / "antigravity-cli", home / ".gemini" / "config", home / "persona" ]
-    for folder in folders: folder.mkdir( parents=True )
+    path                  = Path( vetting_trial.build_run_directory( str( home_folder ), "agy", "1.6.1" ) )
+    workspace, repository = path / "workspace", path / "repository"
+    assert ( repository / ".git" ).is_dir() and ( workspace / ".git" ).is_file()
+    named = Path( ( workspace / ".git" ).read_text( encoding="utf-8" ).removeprefix( "gitdir:" ).strip() )
+    assert named.parent == repository / ".git" / "worktrees" and Path( ( named / "gitdir" ).read_text( encoding="utf-8" ).strip() ) == workspace / ".git"
+    head = subprocess.run( [ "git", "symbolic-ref", "--quiet", "HEAD" ], cwd=workspace, capture_output=True, text=True, check=False )
+    assert head.returncode != 0                                                  # detached
+    home    = home_folder / "home"
+    folders = [ home / ".gemini" / "antigravity-cli", home / ".gemini" / "config", home / "persona" ]
+    for folder in ( folders[ 0 ], folders[ 2 ] ): folder.mkdir( parents=True )
     assert make_shared_hook_file( str( home ) ) is None                          # the box holds it, and refuses a launch without it
-    facts     = BoxFacts( str( workspace ), str( workspace ), str( folders[ 0 ] ), str( home ), str( home / "key" ), ( str( folders[ 1 ] ), ), str( folders[ 2 ] ), () )
+    facts = BoxFacts( str( workspace ), str( repository ), str( folders[ 0 ] ), str( home ), str( home / "key" ), ( str( folders[ 1 ] ), ), str( folders[ 2 ] ), () )
     assert build_boxed_line( [ "agy", "--version" ], facts )[ 0 ] == "env"
+
+
+def test_a_trials_session_is_built_with_the_runs_repository_as_main_checkout( tmp_path, monkeypatch ):
+    """Ensures: the box and the gate's reader are told the repository, never the workspace."""
+    async def go():
+        """Run one trial and look at what its session was built with."""
+        trialled = Trialled( tmp_path, monkeypatch )
+        await trialled.check()
+        row           = trialled.find_trial_row()
+        run_directory = Path( trialled.read_entry()[ "run_directory" ] )
+        assert row.workspace == str( run_directory / "workspace" )
+        assert trialled.kit.host.main_checkouts[ row.persona_id ] == str( run_directory / "repository" )
+    run( go() )
+
+
+@pytest.mark.parametrize( "name", [ "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR" ] )
+def test_an_inherited_git_variable_does_not_reach_a_trials_git_commands( tmp_path, monkeypatch, name ):
+    """Ensures: the trial is built in its run directory and the other repository is unchanged."""
+    import subprocess
+    other = tmp_path / "other"
+    build_linked_worktree( other, tmp_path / "other-tree" )
+
+    def read_state():
+        """Return every file of the other repository and its tree, with its bytes."""
+        return { str( item ): item.read_bytes() for folder in ( other, tmp_path / "other-tree" ) for item in folder.rglob( "*" ) if item.is_file() }
+    before = read_state()
+    values = { "GIT_DIR": other / ".git", "GIT_WORK_TREE": tmp_path / "other-tree", "GIT_INDEX_FILE": other / ".git" / "index", "GIT_COMMON_DIR": other / ".git" }
+    monkeypatch.setenv( name, str( values[ name ] ) )
+    path = Path( vetting_trial.build_run_directory( str( tmp_path / "engines" ), "agy", "1.6.1" ) )
+    monkeypatch.delenv( name )
+    assert read_state() == before
+    named = ( path / "workspace" / ".git" ).read_text( encoding="utf-8" ).removeprefix( "gitdir:" ).strip()
+    assert Path( named ).parent == path / "repository" / ".git" / "worktrees"
 
 
 @pytest.mark.parametrize( "failure", [ "exit", "missing_program" ] )
@@ -372,7 +408,7 @@ def test_a_failed_git_init_is_a_trial_that_could_not_finish_with_its_cause( tmp_
     import subprocess
     def fail( command, **options ):
         """Stand in for `subprocess.run`: a nonzero exit, or no program."""
-        assert command == [ "git", "init", "--quiet" ] and options[ "cwd" ].endswith( "workspace" ) and not options.get( "shell" )
+        assert command == [ "git", "init", "--quiet" ] and options[ "cwd" ].endswith( "repository" ) and not options.get( "shell" )
         if failure == "missing_program": raise FileNotFoundError( "git" )
         return subprocess.CompletedProcess( command, 128, "", "fatal: no room" )
     async def go():
@@ -494,8 +530,8 @@ def test_a_launch_refused_before_the_process_is_a_trial_that_could_not_finish( t
     run( go() )
 
 
-def test_a_boxed_trial_is_given_its_own_workspace_and_no_checkout( tmp_path, monkeypatch ):
-    """The box's facts name the run's workspace as the workspace and as the checkout."""
+def test_a_boxed_trial_is_given_its_own_workspace_and_its_own_repository( tmp_path, monkeypatch ):
+    """The box's facts name the run's workspace, and its repository as the checkout."""
     async def go():
         """Run the test's steps."""
         trialled = Trialled( tmp_path, monkeypatch )
@@ -509,7 +545,7 @@ def test_a_boxed_trial_is_given_its_own_workspace_and_no_checkout( tmp_path, mon
         await trialled.check()
         trial = trialled.find_trial_row()
         host.build_box( trial, host.main_checkouts[ trial.persona_id ] )( [ "x" ] )
-        assert seen and seen[ -1 ].worktree == trial.workspace and seen[ -1 ].main_checkout == trial.workspace
+        assert seen and seen[ -1 ].worktree == trial.workspace and seen[ -1 ].main_checkout == str( Path( trial.workspace ).parent / "repository" )
     run( go() )
 
 

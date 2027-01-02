@@ -1203,3 +1203,67 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.is_process_ali
 RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.is_process_alive :: DISTINCT It asks the system whether a process number exists, and no other symbol makes that call. :: reuse-receipt: 43a87407c1298897 :: search: rs-dd6925a112
 REUSE-OUTCOME 43a87407c1298897 :: rs-dd6925a112 :: WROTE_NEW the signal-zero existence test :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `persona_host.PersonaHost.render_setup_places`
+
+Looked up by Tiberius, worktree on `313f07d` (`7c3122a` plus the flush change). Rulings rest on the source.
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.get_persona_directory :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.make_hook_file_before_launch :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.make_shared_hook_file :: UNRELATED :: does not prepare the setup box's places
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.list_rendered_places :: UNRELATED :: does not prepare the setup box's places
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.render_worktree :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.manifest.get_persona_directory :: UNRELATED :: does not prepare the setup box's places
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_launch_with_files :: RELATED :: renders the real files at launch, where this holds their places before setup
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.refuse_failed_write :: UNRELATED :: does not prepare the setup box's places
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.RenderRefused :: UNRELATED :: does not prepare the setup box's places
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.worktree.create_worktree :: UNRELATED :: does not prepare the setup box's places
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.provision :: UNRELATED :: does not prepare the setup box's places
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.__init__ :: UNRELATED :: does not prepare the setup box's places
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.launch.build_launch :: UNRELATED :: does not prepare the setup box's places
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.play :: UNRELATED :: does not prepare the setup box's places
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: rs-2947f5a852 :: unified-headless-wrapper-builder:uhw_kernel.manifest.write_rendered_manifest :: UNRELATED :: does not prepare the setup box's places
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: DISTINCT it makes the persona's folder and the protected places the setup box binds, before the box is built :: reuse-receipt: 869bbf6f712bdc95 :: search: rs-2947f5a852
+REUSE-OUTCOME 869bbf6f712bdc95 :: rs-2947f5a852 :: WROTE_NEW the body calls make_hook_file_before_launch, whose docstring and this one name the tmux folder :: bbacdbaa-f78f-48b6-b077-7e22f9530b83#diff
+```
+
+## `persona_host.PersonaHost.build_session`
+
+Looked up by Tiberius, worktree on `313f07d` (`7c3122a` plus the flush change). Rulings rest on the source.
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: rs-5449163230 :: unified-headless-wrapper-builder:uhw_kernel.inbox.Inbox.rebuild_ledger :: RELATED :: a part it uses
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: rs-5449163230 :: unified-headless-wrapper-builder:uhw_kernel.inbox.Ledger.load :: UNRELATED :: does not build a session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: rs-5449163230 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.keep_queue :: UNRELATED :: does not build a session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: rs-5449163230 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.release_descriptors :: UNRELATED :: does not build a session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: rs-5449163230 :: unified-headless-wrapper-builder:uhw_kernel.lifecycle.CrashGuard.record :: UNRELATED :: does not build a session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: rs-5449163230 :: unified-headless-wrapper-builder:uhw_kernel.inbox.Ledger :: UNRELATED :: does not build a session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: rs-5449163230 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.record_crash :: UNRELATED :: does not build a session
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: rs-5449163230 :: unified-headless-wrapper-builder:uhw_kernel.session_log.SessionLog.open_segment :: RELATED :: used through the log it starts
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: rs-5449163230 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: RELATED :: it builds these
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: rs-5449163230 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.provision :: RELATED :: a caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: rs-5449163230 :: unified-headless-wrapper-builder:uhw_kernel.session.Session.launch :: RELATED :: starts what this builds
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: rs-5449163230 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.begin_respin :: RELATED :: a caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: rs-5449163230 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not build a session
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: DISTINCT it builds and registers the unstarted session of one persona with its log, inbox and collaborators, which no other function does :: reuse-receipt: a3fd760a56836b88 :: search: rs-5449163230
+REUSE-OUTCOME a3fd760a56836b88 :: rs-5449163230 :: WROTE_NEW a trial's main checkout is the run's own repository :: 35318477-f93d-41a9-9b91-3202078f141b#diff
+```
+
+## `persona_host.PersonaHost.make_hook_file_before_launch`
+
+Looked up by Tiberius, worktree on `313f07d` (`7c3122a` plus the flush change). Rulings rest on the source.
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.make_hook_file_before_launch :: rs-28489dac07 :: unified-headless-wrapper-builder:uhw_kernel.engine_account_host.make_shared_hook_file :: RELATED :: it calls this
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.make_hook_file_before_launch :: rs-28489dac07 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.render_setup_places :: RELATED :: a caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.make_hook_file_before_launch :: rs-28489dac07 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_launch_with_files :: RELATED :: a caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.make_hook_file_before_launch :: rs-28489dac07 :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.write_whole_file :: UNRELATED :: does not record the hook file's fault
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.make_hook_file_before_launch :: rs-28489dac07 :: unified-headless-wrapper-builder:uhw_kernel.api.build_application :: UNRELATED :: does not record the hook file's fault
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.make_hook_file_before_launch :: rs-28489dac07 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.AdmissionConfigurationReader :: UNRELATED :: does not record the hook file's fault
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.make_hook_file_before_launch :: rs-28489dac07 :: unified-headless-wrapper-builder:uhw_kernel.session.SessionCollaborators :: UNRELATED :: does not record the hook file's fault
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.make_hook_file_before_launch :: rs-28489dac07 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_reread.load_admission_settings :: UNRELATED :: does not record the hook file's fault
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.make_hook_file_before_launch :: rs-28489dac07 :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.__init__ :: UNRELATED :: does not record the hook file's fault
+RULING unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.make_hook_file_before_launch :: DISTINCT it makes the shared places through make_shared_hook_file and records a hook fault once for the host :: reuse-receipt: c7a73107e71da487 :: search: rs-28489dac07
+REUSE-OUTCOME c7a73107e71da487 :: rs-28489dac07 :: WROTE_NEW its docstring names the tmux folder :: bbacdbaa-f78f-48b6-b077-7e22f9530b83#diff
+```

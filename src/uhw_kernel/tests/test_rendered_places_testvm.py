@@ -13,6 +13,7 @@ from uhw_kernel import rendered_places
 from uhw_kernel.engine_account_host import CONFIG_FOLDER, TOKEN_FOLDER, make_shared_hook_file
 from uhw_kernel.gate_reader import BoxFacts
 from uhw_kernel.launch import render_launch_files
+from uhw_kernel.tests.start_support import build_linked_worktree
 
 pytestmark = pytest.mark.testvm
 
@@ -35,7 +36,8 @@ def test_a_boxed_shell_write_into_the_rendered_hooks_file_fails_as_a_read_only_p
     """
     box = pytest.importorskip( "uhw_trust_gate.box_line" )
     home, worktree, main, persona = ( home_folder / name for name in ( "home", "worktree", "main", "persona" ) )
-    for folder in ( home / TOKEN_FOLDER, home / CONFIG_FOLDER, worktree, main / ".git", persona ): folder.mkdir( parents=True )
+    for folder in ( home / TOKEN_FOLDER, home / CONFIG_FOLDER, persona ): folder.mkdir( parents=True )
+    build_linked_worktree( main, worktree )                                      # the box refuses a worktree whose git entry it cannot confirm
     assert make_shared_hook_file( str( home ) ) is None                          # the box holds it, and refuses a launch without it
     render_launch_files( str( worktree ), { str( worktree / ".agents" / "hooks.json" ): WRITTEN, str( worktree / "AGENTS.md" ): WRITTEN } )
     facts = BoxFacts( str( worktree ), str( main ), str( home / TOKEN_FOLDER ), str( home ), str( home_folder / "key" ), ( str( home / CONFIG_FOLDER ), ), str( persona ), (),
