@@ -4,6 +4,10 @@ Tests of the box's launch line: the lists on a fake host, then the built line ag
 Copied from the tests of planning's reference, in the spec of the box's writable and hidden lists. One line differs: the
 import names `uhw_trust_gate.box_line` where the reference names `box_lists_reference`.
 
+`FakeHost` also holds a believable git entry for each worktree and main checkout of its `ENTRY_PAIRS`, where the main checkout's
+`.git` is a folder of it, because the box now refuses a worktree whose entry cannot be confirmed (task b222955d);
+`entry=False` leaves it out.
+
 Two lines are added to `FakeHost`, for the two reads the third commit gave `Host` (Rick's card of 2027-01-01): every
 file of the fake host has one name, and every folder can be entered.
 
@@ -30,9 +34,20 @@ FACTS = BoxFacts( "/w/own", "/main", "/home/x/.gemini/antigravity-cli", HOME, "/
 
 class FakeHost( Host ):
     """A host that holds the files and folders it is given."""
-    def __init__( self, files=(), folders=(), programs=( "bwrap", ), number=1001, links=(), texts=None ):
+    ENTRY_PAIRS = ( ( "/w/own", "/main" ), ( "/w/own", "/srv/main" ), ( "/srv/trees/p", "/srv/main" ) )   # ( worktree, main checkout ) of the tests' facts
+
+    def __init__( self, files=(), folders=(), programs=( "bwrap", ), number=1001, links=(), texts=None, entry=True ):
         self.files, self.folders, self.programs, self.number, self.links = set( files ), set( folders ), set( programs ), number, set( links )
         self.texts = dict( texts or {} )
+        if entry: self.add_git_entries()
+    def add_git_entries( self ):
+        """Give each worktree of `ENTRY_PAIRS` whose main checkout has a `.git` folder a believable entry in it: the one place the box's fake hosts get one (task b222955d)."""
+        for worktree, main in self.ENTRY_PAIRS:
+            if main + "/.git" not in self.folders: continue
+            entry = f"{main}/.git/worktrees/{os.path.basename( worktree )}"
+            self.folders |= { main + "/.git/worktrees", entry }
+            self.files   |= { worktree + "/.git", entry + "/gitdir" }
+            self.texts.update( { worktree + "/.git": f"gitdir: {entry}\n", entry + "/gitdir": worktree + "/.git\n" } )
     def is_file( self, path ):       return path in self.files
     def is_folder( self, path ):     return path in self.folders
     def is_link( self, path ):       return path in self.links
@@ -49,6 +64,7 @@ class FakeHost( Host ):
 
 WRITABLE = [ "/w/own", "/home/x/.gemini/antigravity-cli", "/home/x/.gemini/config/projects", "/home/x/.lupin/kernel/personas/own", "/data/reviews" ]
 GIT      = [ "/main/.git", "/main/.git/objects", "/main/.git/refs", "/main/.git/logs" ]                 # `worktrees` is read-only but for the persona's own entry
+OWN_ENTRY = "/main/.git/worktrees/own"                                                                   # the entry the fake host holds for `/w/own`
 HEADS    = "/main/.git/refs/heads"
 REPLACE  = "/main/.git/refs/replace"
 HOLDS    = [ "--ro-bind", HEADS, HEADS, "--tmpfs", REPLACE, "--remount-ro", REPLACE ]
@@ -68,16 +84,15 @@ class TestLists( unittest.TestCase ):
         self.assertEqual( list_writable_folders( FACTS ), WRITABLE )
 
     def test_inside_git_only_the_three_work_folders_that_exist_are_writable( self ):
-        self.assertEqual( list_git_work_folders( FACTS, FULL ), GIT[ 1: ] )
+        self.assertEqual( list_git_work_folders( FACTS, OWN_ENTRY, FULL ), GIT[ 1: ] + [ OWN_ENTRY ] )                  # meaning widened: the fake host's own entry is listed after them
         young = FakeHost( folders=WRITABLE + [ "/main/.git", "/main/.git/objects", "/main/.git/refs", "/main/.git/hooks", "/main/.git/info" ] )
-        self.assertEqual( list_git_work_folders( FACTS, young ), [ "/main/.git/objects", "/main/.git/refs" ] )
+        self.assertEqual( list_git_work_folders( FACTS, OWN_ENTRY, young ), [ "/main/.git/objects", "/main/.git/refs", OWN_ENTRY ] )
 
-    def test_a_worktree_that_is_the_main_checkout_is_listed_once( self ):
+    def test_a_worktree_that_is_the_main_checkout_is_listed_once_and_is_refused( self ):     # meaning changed: it launched before
         facts = BoxFacts( "/main", "/main", "/s", HOME, "" )
         self.assertEqual( list_writable_folders( facts ), [ "/main", "/s" ] )
-        options = build_box_options( facts, FakeHost( folders=[ "/main", "/s", HEADS ] + GIT ) )
-        self.assertEqual( options[ 10: ], [ "--bind", "/main", "/main", "--bind", "/s", "/s", "--ro-bind", "/main/.git", "/main/.git" ]
-                                          + [ word for folder in GIT[ 1: ] for word in ( "--bind", folder, folder ) ] + HOLDS )
+        with self.assertRaises( BoxRefused ) as raised: build_box_options( facts, FakeHost( folders=[ "/main", "/s", HEADS ] + GIT ) )
+        self.assertEqual( str( raised.exception ), "the worktree's git entry cannot be confirmed: /main" )
 
     def test_hidden_files_and_folders_on_a_full_host( self ):
         files, folders = list_hidden_paths( FACTS, FULL )
@@ -105,12 +120,12 @@ class TestLists( unittest.TestCase ):
         options = build_box_options( FACTS, FULL )
         self.assertEqual( options[ :10 ], [ "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", "/tmp", "/tmp" ] )
         writable = [ word for folder in WRITABLE for word in ( "--bind", folder, folder ) ]
-        git      = [ "--ro-bind", "/main/.git", "/main/.git" ] + [ word for folder in GIT[ 1: ] for word in ( "--bind", folder, folder ) ] + HOLDS
+        git      = [ "--ro-bind", "/main/.git", "/main/.git" ] + [ word for folder in GIT[ 1: ] + [ OWN_ENTRY ] for word in ( "--bind", folder, folder ) ] + HOLDS
         self.assertEqual( options[ 10 : 10 + len( writable ) + len( git ) ], writable + git )
         self.assertEqual( options[ 10 + len( writable ) + len( git ) : ][ :3 ], [ "--ro-bind", "/dev/null", "/home/x/.lupin/notification-api.key" ] )
         self.assertNotIn( HOOKS, options )
         self.assertNotIn( "/main/.git/hooks", options ); self.assertNotIn( "/main/.git/config", options )
-        self.assertEqual( [ options[ index + 1 ] for index, word in enumerate( options ) if word == "--bind" and options[ index + 1 ].startswith( "/main" ) ], GIT[ 1: ] )
+        self.assertEqual( [ options[ index + 1 ] for index, word in enumerate( options ) if word == "--bind" and options[ index + 1 ].startswith( "/main" ) ], GIT[ 1: ] + [ OWN_ENTRY ] )
         self.assertEqual( options[ -2: ], [ "--tmpfs", "/run/user/1001" ] )
 
     def test_the_folder_of_branches_is_held_after_the_work_folders_and_the_replacements_are_seen_empty( self ):
@@ -200,6 +215,7 @@ class TestTheThreeOfTheEvening( unittest.TestCase ):
 
     def test_a_worktree_no_other_writable_folder_holds_is_launched( self ):
         host = FakeHost( folders=GIT + [ HEADS, "/w/sub/own", "/w/sub/peer", "/w/sub/own/reports", "/s" ] )
+        host.ENTRY_PAIRS = ( ( "/w/sub/own", "/main" ), ); host.add_git_entries()                  # this worktree's own entry
         build_boxed_line( [ "agy" ], BoxFacts( "/w/sub/own", "/main", "/s", HOME, "", shared_folders=( "/w/sub/peer", "/w/sub/own/reports", "/w/sub/own" ) ), host )
 
     def test_a_linked_folder_above_a_hidden_name_refuses_the_launch_and_is_named( self ):
