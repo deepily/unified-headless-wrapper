@@ -19,6 +19,7 @@ from uhw_kernel.control_api import KernelError
 from uhw_kernel.events import SessionState
 from uhw_kernel.launch import BOX_REFUSED, HOOK_CHECK_FAILED, SETTINGS_UNREADABLE, LaunchRefused, PROTECTED_FOLDER_REFUSED
 from uhw_kernel.manifest import ManifestError, build_role_tools
+from uhw_kernel.tests.start_support import build_linked_worktree
 from uhw_kernel.tests.fakes.program_support import install_program
 from uhw_kernel.tests.test_persona_host import Kit
 
@@ -370,11 +371,31 @@ def test_a_trials_session_is_built_with_the_runs_repository_as_main_checkout( tm
         """Run one trial and look at what its session was built with."""
         trialled = Trialled( tmp_path, monkeypatch )
         await trialled.check()
-        row = trialled.find_trial_row()
+        row           = trialled.find_trial_row()
         run_directory = Path( trialled.read_entry()[ "run_directory" ] )
         assert row.workspace == str( run_directory / "workspace" )
         assert trialled.kit.host.main_checkouts[ row.persona_id ] == str( run_directory / "repository" )
     run( go() )
+
+
+@pytest.mark.parametrize( "name", [ "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR" ] )
+def test_an_inherited_git_variable_does_not_reach_a_trials_git_commands( tmp_path, monkeypatch, name ):
+    """Ensures: the trial is built in its run directory and the other repository is unchanged."""
+    import subprocess
+    other = tmp_path / "other"
+    build_linked_worktree( other, tmp_path / "other-tree" )
+
+    def read_state():
+        """Return every file of the other repository and its tree, with its bytes."""
+        return { str( item ): item.read_bytes() for folder in ( other, tmp_path / "other-tree" ) for item in folder.rglob( "*" ) if item.is_file() }
+    before = read_state()
+    values = { "GIT_DIR": other / ".git", "GIT_WORK_TREE": tmp_path / "other-tree", "GIT_INDEX_FILE": other / ".git" / "index", "GIT_COMMON_DIR": other / ".git" }
+    monkeypatch.setenv( name, str( values[ name ] ) )
+    path = Path( vetting_trial.build_run_directory( str( tmp_path / "engines" ), "agy", "1.6.1" ) )
+    monkeypatch.delenv( name )
+    assert read_state() == before
+    named = ( path / "workspace" / ".git" ).read_text( encoding="utf-8" ).removeprefix( "gitdir:" ).strip()
+    assert Path( named ).parent == path / "repository" / ".git" / "worktrees"
 
 
 @pytest.mark.parametrize( "failure", [ "exit", "missing_program" ] )

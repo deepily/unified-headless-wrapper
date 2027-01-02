@@ -48,7 +48,7 @@ def build_run_directory( engines_directory, engine, version ):
         - Characters of the version a folder name cannot hold become underscores.
         - The folder's `repository` is made a git repository with one empty commit, and `workspace` a detached worktree of it,
           so that the box, which refuses the main checkout as a worktree and one whose git entry it cannot confirm, accepts a trial's launch.
-        - Each command is run with an argument list, no shell and no global identity.
+        - Each command is run with an argument list, no shell, no global identity and no inherited `GIT_` variable.
         - A run directory whose repository or workspace cannot be made is removed again before the error is raised.
 
     Raises:
@@ -64,9 +64,10 @@ def build_run_directory( engines_directory, engine, version ):
         try:
             repository = os.path.join( os.path.dirname( workspace ), REPOSITORY_FOLDER )
             os.makedirs( repository )
+            environment = { name: value for name, value in os.environ.items() if not name.startswith( "GIT_" ) }     # `GIT_DIR` would name another repository
             for words in ( ( "init", "--quiet" ), ( *COMMIT_IDENTITY, "commit", "--quiet", "--allow-empty", "--message", "vetting trial" ),
                            ( "worktree", "add", "--quiet", "--detach", workspace, "HEAD" ) ):
-                done = subprocess.run( [ "git", *words ], cwd=repository, capture_output=True, text=True, check=False )
+                done = subprocess.run( [ "git", *words ], cwd=repository, env=environment, capture_output=True, text=True, check=False )
                 if done.returncode != 0: raise RuntimeError( f"git in the trial's repository exited {done.returncode}: {done.stderr.strip() or done.stdout.strip()}" )
         except BaseException:                                            # a run directory that cannot be finished is not left half made
             shutil.rmtree( path, ignore_errors=True )

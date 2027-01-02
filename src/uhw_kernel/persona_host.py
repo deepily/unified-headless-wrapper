@@ -899,7 +899,7 @@ class PersonaHost:
         Ensures:
             - the places of `list_rendered_places` exist in the row's worktree; the launch renders them again and checks them
             - the persona's folder, `get_persona_directory`, exists: the box refuses a writable folder that does not
-            - the machine-wide hook file and the engine's projects folder are made, by `make_hook_file_before_launch`: the box needs both
+            - the machine-wide hook file, the engine's projects folder and the tmux folder are made, by `make_hook_file_before_launch`
 
         Raises:
             - LaunchRefused (`protected_folder_refused`) as `render_worktree` refuses
@@ -1547,7 +1547,7 @@ class PersonaHost:
 
     def make_hook_file_before_launch( self ):
         """
-        Make the hook file and the projects folder before a launch, and record a hook fault once.
+        Make the hook file and the projects and tmux folders, and record a hook fault once.
 
         Ensures:
             - `engine_account_host.make_shared_hook_file` makes the hook file and `.gemini/config/projects` under this host's home, and the tmux folder

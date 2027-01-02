@@ -90,7 +90,7 @@ class TrialRunner:
         Ensures:
             - Returns a `vetting.TrialOutcome`: a verdict with its evidence, or None and the cause that ended the run.
             - The run directory holds the frames, the gate's record of the one call, the comparison and the workspace.
-            - A run whose run directory cannot be made (a failed `git init` in its workspace) gives the unfinished outcome `configuration`, with the cause as its detail, and has no row to close.
+            - A run whose run directory cannot be made (a git command that failed in its repository) gives the unfinished outcome `configuration`, with the cause as its detail, and has no row to close.
             - A run with no verdict closes its row as a failed spawn; one with a verdict leaves the row open for the probe and waits for it in `waiting`.
             - A cancelled run closes its row and raises again.
 
