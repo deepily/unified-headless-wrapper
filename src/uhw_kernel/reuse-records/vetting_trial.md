@@ -21,16 +21,19 @@ REUSE-OUTCOME 72d1aa590b367f28 :: rs-6ba6705939 :: WROTE_NEW the model note of a
 
 ## `vetting_trial.build_run_directory`
 
+Looked up by Tiberius, worktree on `313f07d` (`7c3122a` plus the flush change). Rulings rest on the source.
+
 ```text
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-62ec952f8c :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: RELATED :: Calls it at the start of a trial.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-62ec952f8c :: unified-headless-wrapper-builder:uhw_kernel.worktree.run_git :: RELATED :: Runs git inside a folder and was not used for the init here.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-62ec952f8c :: unified-headless-wrapper-builder:uhw_kernel.config.configuration_manager.ConfigurationManager.__init__ :: UNRELATED :: Settings and reply work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-62ec952f8c :: unified-headless-wrapper-builder:uhw_kernel.pyramid.finalize_pyramid :: UNRELATED :: Settings and reply work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-62ec952f8c :: unified-headless-wrapper-builder:uhw_kernel.worktree.create_worktree :: RELATED :: Makes a worktree of an existing repository for a persona.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-62ec952f8c :: unified-headless-wrapper-builder:uhw_kernel.__main__.DocumentsSettings :: UNRELATED :: Settings and reply work.
-SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-62ec952f8c :: unified-headless-wrapper-builder:uhw_kernel.api.find_idempotent_reply :: UNRELATED :: Settings and reply work.
-RULING unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: DISTINCT It makes a fresh numbered run directory with a git workspace and removes a half-made one. :: reuse-receipt: 7c3b2f18f8744ed5 :: search: rs-62ec952f8c
-REUSE-OUTCOME 7c3b2f18f8744ed5 :: rs-62ec952f8c :: WROTE_NEW the run directory of a trial :: 9da055ed-3038-441d-875a-019d134a56eb#diff
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-37534b4025 :: unified-headless-wrapper-builder:uhw_kernel.trial_runner.TrialRunner.run :: RELATED :: calls it at the start of a trial
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-37534b4025 :: unified-headless-wrapper-builder:uhw_kernel.worktree.run_git :: RELATED :: runs git in a folder but takes no environment, and this must drop the GIT_ variables
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-37534b4025 :: unified-headless-wrapper-builder:uhw_kernel.worktree.create_worktree :: RELATED :: cuts a locked worktree of a project for a persona, not a throwaway repository
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-37534b4025 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.run_one_trial :: UNRELATED :: does not make a trial's run directory
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-37534b4025 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.build_session :: UNRELATED :: does not make a trial's run directory
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-37534b4025 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.provision :: UNRELATED :: does not make a trial's run directory
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-37534b4025 :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.queue_first_turn :: UNRELATED :: does not make a trial's run directory
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: rs-37534b4025 :: unified-headless-wrapper-builder:uhw_kernel.launch.build_launch :: UNRELATED :: does not make a trial's run directory
+RULING unified-headless-wrapper-builder:uhw_kernel.vetting_trial.build_run_directory :: DISTINCT it makes a fresh numbered run directory holding its own repository and a detached worktree, and removes a half-made one :: reuse-receipt: d4181a6be4856e06 :: search: rs-37534b4025
+REUSE-OUTCOME d4181a6be4856e06 :: rs-37534b4025 :: WROTE_NEW makes a repository and a worktree of it for the trial, with GIT_ variables dropped :: 35318477-f93d-41a9-9b91-3202078f141b#diff
 ```
 
 ## `vetting_trial.build_tool_notes`
