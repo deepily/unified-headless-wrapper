@@ -2,6 +2,12 @@
 
 The builder's report to planning, newest entry first (`03-builder-loader.md`, "Reporting").
 
+## 2027-01-01 19:22 · The tidy of thirteen repeated functions is merged (no gate)
+
+Merged `83634c1` at `ce5bc73`: the thirteen functions the 518 reuse lookups found repeating another one now call it (`manager_advice.build_human_card`, `inbox.format_clock`, `settings_digest.compute_canonical_digest`, `file_reading.read_json_object`, `gate_reader.list_text_programs`, `find_record_level`, `quota_turn`), with the twelve fresh reuse records and the wiki pins. Whole unit tier on the merge: **4,634 passed**, 0 failed, same count as before. Tiberius ruled the twelve lookups distinct; Rachel agrees (`.scratch/tidy/second-read.md`). Rows `52f760d1` and `a0b70957`. Held out for planning's question (94): `30247a5` and `8ba819f` (`turn_end.py` and `quota_turn.py` import only the standard library).
+
+**Owed to planning.** Nothing new. **Readings for the stage batch.** None. **Renamed names.** None.
+
 ## 2027-01-01 19:15 · The engine gap after the promotion: the kernel makes `config/projects`, the live service runs on the merged code (no gate)
 
 **Head `63bee09`** (merge of planning's `cf0a50f`, details 547 to 582). It holds Rio's `f25914f` (the kernel makes `~/.gemini/config/projects`, detail 559), `1b8a8a6` (`find_branch` opens HEAD through the descriptor, detail 556), Mr. Radio's box merges `401b4e5`, `42c068d`, `91f66a7` (`c0af3e1`) and Rio's `0adceca` (the persona push test makes its home with the kernel's own function).
