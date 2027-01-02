@@ -95,3 +95,23 @@ SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_two :
 RULING unified-headless-wrapper-builder:uhw_kernel.registry.migrate_from_two :: DISTINCT It adds the idle card field when carrying schema two to three. :: reuse-receipt: 8c8e45e287d2169b :: search: rs-952fc4e11b
 REUSE-OUTCOME 8c8e45e287d2169b :: rs-952fc4e11b :: WROTE_NEW the migration from schema two :: 9da055ed-3038-441d-875a-019d134a56eb#diff
 ```
+
+## `registry.Registry.flush`
+
+Looked up by Tiberius, worktree on `313f07d` (`7c3122a` plus the flush change). Rulings rest on the source.
+
+```text
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.flush :: rs-14dd9ac76f :: unified-headless-wrapper-builder:uhw_kernel.rendered_places.write_whole_file :: RELATED :: it calls this to write the file
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.flush :: rs-14dd9ac76f :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry :: RELATED :: the class this method belongs to
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.flush :: rs-14dd9ac76f :: unified-headless-wrapper-builder:uhw_kernel.inbox.Ledger.save :: RELATED :: writes its own document through the same writer
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.flush :: rs-14dd9ac76f :: unified-headless-wrapper-builder:uhw_kernel.jobs.write_last_run :: RELATED :: writes its own document through the same writer
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.flush :: rs-14dd9ac76f :: unified-headless-wrapper-builder:uhw_kernel.launch.write_launch_files :: RELATED :: writes launch files through the same writer
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.flush :: rs-14dd9ac76f :: unified-headless-wrapper-builder:uhw_kernel.memento_files.write_mirror_record :: RELATED :: writes a memento copy through the same writer
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.flush :: rs-14dd9ac76f :: unified-headless-wrapper-builder:uhw_kernel.manifest.write_rendered_manifest :: RELATED :: writes a manifest through the same writer
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.flush :: rs-14dd9ac76f :: unified-headless-wrapper-builder:uhw_kernel.registry.Registry.update_row :: RELATED :: a caller
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.flush :: rs-14dd9ac76f :: unified-headless-wrapper-builder:uhw_kernel.persona_host.PersonaHost.provision :: UNRELATED :: does not write the registry
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.flush :: rs-14dd9ac76f :: unified-headless-wrapper-builder:uhw_kernel.worktree.remove_empty_folders :: UNRELATED :: does not write the registry
+SEARCHED unified-headless-wrapper-builder:uhw_kernel.registry.Registry.flush :: rs-14dd9ac76f :: unified-headless-wrapper-builder:uhw_kernel.kernel_service.prepare_service :: UNRELATED :: does not write the registry
+RULING unified-headless-wrapper-builder:uhw_kernel.registry.Registry.flush :: DISTINCT it serialises the registry's rows and hands them to the general whole-file writer, which no other function does for the registry :: reuse-receipt: 2aa12f8bff50f557 :: search: rs-14dd9ac76f
+REUSE-OUTCOME 2aa12f8bff50f557 :: rs-14dd9ac76f :: WROTE_NEW calls write_whole_file with mode 0600 :: a0b70957-71bf-4354-807a-9aa2a3e492e5#diff
+```
