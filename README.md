@@ -38,7 +38,7 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 <!-- tracker:begin (written by src/captures/remaining_work_tracker.py --readme; do not edit by hand) -->
 
-**Phase 1: 17 rows open** (the vetting stage 1, the PiP port 6, the proof workload 1, the relocation 9), and 0 owed now. On the whole page, every later phase included: 148 open, 304 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2027-01-01 14:16).
+**Phase 1: 18 rows open** (the vetting stage 0, the PiP port 6, the proof workload 3, the relocation 9), and 0 owed now. On the whole page, every later phase included: 149 open, 304 struck; the struck rows carry no milestone, so no count of them is Phase 1's alone. Whatever is wholly done is one line; what is listed is still owed. The rows are those of "Outstanding actions" in `src/rnd/v0.0.1/00-status.md`; the builder's own rows are in its task store, and each build stage's line below is copied from its log (read to its entry of 2027-01-01 16:45).
 
 - **Done** · Phase 1 · planning and the build of Kernel-1 to Kernel-8 (build phases 1 to 6), and the kernel's side of the trust gate's contract (stage 7)
 
@@ -46,16 +46,15 @@ What stands between today and the end of Phase 1, and after it, by milestone, in
 
 ### Phase 1 · the vetting stage's stop (build phase 7)
 
-Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **1 open.**
+Closed by: Vetting-1 to Vetting-9 green; Rick's stop. **0 open.**
 
 - **The build:** all six sections built; the real engine's trial passed on its third run (offered commit `809ca99`; her figures). **Rick passed the stop, by voice to the builder, 2026-12-21 at about 18:12; her rows are closed** (her entry of 18:20). Left: the smoke after the switch to `vet`, which waits on lupin's implementer writing the `vet` line for the test VM and on Rick saying it is written; planning's own reading (row 419) and her three items (row 430). **The mini project of the two small gate changes (rows 424 and 425) is built and reviewed (her entry of 20:00: `9ee86a0` and `4c8bc27`; 21 met, 0 deviated; 3824 tests pass, 1 fails for a change of the trust gate's reader; her figures) **and checked by planning on 2026-12-30: as ruled, rows 424 and 425 struck**. **The failing test is rewritten as three and merged (her entry of 2026-12-30 12:22: `2dc0978`; the unit tier 3836 passed, 0 failed; her figures); row 434 struck.** She starts no trial of AGY 1.6.6 without Rick's word (row 436). **Her entry of 13:40: the install script's three checks are built and reviewed (`81e9d31`; row 439, item 2), the contract's revision 5 is in the kernel's records (`0e98a67`), the unit tier 3851 passed, 0 failed (her figures). The kernel's AGY sign-in reads lapsed under the service on AGY 1.6.6; Rick ruled the repair on 2026-12-30 (row 441: AGY's own token-storage variable, to the usage read and every engine), and it is not built.** The boxed test VM tier waits on it. **Her entry of 16:15: nothing built; she measured that a link left at the render's temporary name, or at `.agents`, lets a persona take over the gate's hook file (row 442)** **Her entry of 2026-12-31 12:32, by its heading: the forced vetting trial of AGY 1.6.7 passes (not read or checked by planning, row 448).**.
-- [ ] **430** · a UHW session; Rick if (2) turns out to be something he woul · Answer the builder's three items from the trial's third run (her entry of 2026-12-21 16:55, "Owed to planning"): (1) whether planning wants from her …
 
 ### Phase 1 · the PiP port's stop (build phase 8)
 
 Closed by: its plan broken down, reviewed and built; the tests its plan names; Rick's stop. **6 open.**
 
-- **The build:** **sections AK, AL and the first part of AM are merged and live since 2027-01-01, 13:17, with Rick's pin of PiP at `01723a6`; no persona has been launched on that code.** **Everything left of the phase is built and reviewed and stands in one commit line, last at `ae18242`, not merged** (her entry of 2027-01-01 14:16): the memento resolver, the re-spin handshake with its four faults repaired, the whole held launch, planning's answers and Rick's rulings of that day, and the stop's tests, repaired. It waits for the whole unit tier and the engine tests on the test VM; none of the stop's tests has run on an engine. PiP's side is pushed on PiP's port branch at `01723a6`, merged into nothing; two details do not hold in it yet (her held row `f58af2bc`). Left: the merge, the engine tests, then the stop's tests and Rick's word.
+- **The build:** **Rick passed the stop by card to the builder, 2027-01-01 at about 16:44** (her entry of 16:45). Everything is merged; offered at `f6af6d7`: the unit tier, 4,616 passed; the stop's tests each passed on an engine, with a test plugin for one setting Lupin's deployed files lack, `kernel respin timeout seconds` (her figures; not run by planning). **Not live:** the merged kernel refuses to start on Lupin's deployed settings until that setting is deployed, which Rick has asked to be done now, not at the next regular deploy; the live service stays on `ecfc22d`. Left after the deploy: the restart and five tests without the plugin (row 453). Not proved at the stop: Splainer-2; the restart half of a held launch on an engine; the Convention tests and PiP's remaining files, which come after the relocation.
 - [ ] **329** · the builder's persona (files the ticket), then the keeper of · The generic cascaded review is amended so that every review writes the line for each new thing (`REUSE-OUTCOME`), in the first round, with the tools' …
 - [ ] **362** · a trust-gate session; the kernel session then names it in th · A trust-gate session takes up the kernel's handoff of the thirteen things its Phase 1 build does not hold (twelve classes of the tool approvals table …
 - [ ] **429** · a UHW session; Rick for the key · Write the narrative of the voice tool server's start for kernel personas, and put its decisions: the role's tools, the gating of each call, the key …
@@ -65,9 +64,11 @@ Closed by: its plan broken down, reviewed and built; the tests its plan names; R
 
 ### Phase 1 · the proof workload
 
-Closed by: one AGY persona by voice for one working day on the test VM, no terminal attached. **1 open.**
+Closed by: one AGY persona by voice for one working day on the test VM, no terminal attached. **3 open.**
 
+- [ ] **430** · a UHW session; Rick if (2) turns out to be something he woul · Answer the builder's three items from the trial's third run (her entry of 2026-12-21 16:55, "Owed to planning"): (1) whether planning wants from her …
 - [ ] **451** · a UHW session; the builder for what `amend` writes · Say what bounds a memento record that grows by one part at each re-spin. From a persona's second re-spin on, the handshake amends its record (detail …
+- [ ] **453** · lupin's implementer (the deploy); the builder (her rows `27b · After Lupin's next deploy to the test VM, the kernel is restarted on the merged code and five tests are run without the test plugin. The merged …
 
 ### Phase 1 · the relocation into lupin, which closes Phase 1
 

@@ -1,0 +1,6 @@
+tg_box_agreement.py  2027-01-01 18:09 UTC
+head  this checkout 77ad9e4; the build 3d4839d (the package's last commit, its log aside) src/uhw_trust_gate/box_line.py
+      the reference: '### 2. The reference, with the key file's slashes' at 936fbf4, the block it holds
+      comparisons 219 (typed 219); refused by the reference 179 (typed 179)
+1.    comparisons that differ: nothing found
+exit  0: every condition holds

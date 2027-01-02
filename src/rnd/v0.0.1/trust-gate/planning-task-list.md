@@ -11,8 +11,8 @@
 | Stages planned and built | 3 | 0 | 3 |
 | Decisions ruled | 13 | | 13 |
 | Register items | 7 | 6 | 13 |
-| Rows of "Outstanding actions" | 111 | 21 | 132 |
-| Planning sessions in the session log | 31 | | 31 |
+| Rows of "Outstanding actions" | 115 | 20 | 135 |
+| Planning sessions in the session log | 32 | | 32 |
 
 ## 1. The stages
 
@@ -61,15 +61,16 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [ ] | Typed verbs for the frequent operations (TG-Item-12) | not begun, and waits on the box being on and on a count of live refusals (row 51) |
 | [ ] | Running exactly the words that were approved (TG-Item-13) | not begun, and waits on the box being on and on a capture on each engine |
 
-## 4. Open rows, by what they hold up (21)
+## 4. Open rows, by what they hold up (20)
 
 ### Before the box is switched on (this closes the gap)
 
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
-| [ ] | 101 | Check the line once the ticket's change is promoted to the test VM: `grep -n 'kernel gate box enabled' /mnt/lupin-data/lupin/src/conf/lupin-app.ini` prints `= true` | lupin's writer on the development server and Rick (the promotion), the | the box switched on for real work |
 | [ ] | 118 | Hear from the kernel's root on what is left of row 85: whether anything of the kernel's, run inside the box, writes in `.git` outside the four work folders; that its install script checks no hidden name is a… | a kernel session | before the box is switched on for real work; it does not gate `acts` on the test VM |
 | [ ] | 77 | Claude Code as a kernel engine inside the box: its state is `~/.claude` and the file `~/.claude.json`, which it replaces by a rename, and a single file cannot be bound for that | a trust-gate session | the first Claude Code persona launched boxed |
+| [ ] | 133 | The one known way out of the box: hold the engine's machine-wide folder, `~/.gemini/config`, read-only inside the box, leaving writable only what Antigravity must write there | Mr. Radio (the measure, the build); a trust-gate session (the amendmen | before the gap is struck (row 134) |
+| [ ] | 135 | Three more places the builder's review of the hold showed, none caused by it; each stands before the strike (row 134's ruling) | Mr. Radio (the build, the measure); a trust-gate session; Rick at the  | before the gap is struck (row 31) |
 | [ ] | 31 | THE GAP: a standing row, until the box is switched on (Rick, 2026-12-14) | every trust-gate session; every plan's author | every plan and every report |
 
 ### Before the reader is set to `acts`
@@ -97,7 +98,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 |---|---|---|---|---|
 | [ ] | 60 | Carry what the review of the plain reader's plan left for the workflow to planning-is-prompting (PiP) and to lupin: every seat's posts to the commons were refused (permission denied on lupin's `io/commons`)… | Rick | none |
 | [ ] | 42 | Carry the review's five workflow notes to planning-is-prompting (PiP): say at step 0 who edits the plan when the author is a builder; the commons was not writable from the manager's seat; ask reviewers to… | Rick | none |
-| [ ] | 64 | The decision log of the third stage: 172 details as of 2027-01-01, midday (lines 149 to 172 logged by the thirty-second session; 143 to 148 by the thirty-first; 110 to 142 between) | planning keeps it; the builder's readings are carried in at each openi | none |
+| [ ] | 64 | The decision log of the third stage: 173 details as of 2027-01-01, evening (line 173 logged by the thirty-third session; lines 149 to 172 by the thirty-second; 143 to 148 by the thirty-first; 110 to 142… | planning keeps it; the builder's readings are carried in at each openi | none |
 | [ ] | 66 | What still waits on a ruling of Rick's, after the screening of 2026-12-16: three things, each on the trust gate's protected list; none is ripe | Rick, in a session | as each row says |
 
 ### Not yet placed
@@ -105,11 +106,9 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | | Row | Task | Whose | Needed by |
 |---|---|---|---|---|
 | [ ] | 114 | The snapshot before a discard, the trust gate's part: the plan of the rule's change, and two decisions for Rick | a trust-gate session, then Rick; after the kernel's root answers | none; the gap closes without it, and until it is built the six discards are refused as today |
-| [ ] | 129 | The repair of two leading slashes in planning's references of the rules and of the plain reader, and the corpus's counts restated | a trust-gate session, once the builder's commit is pushed | before Rick's word at the stop (row 130), or named on it as not yet done |
-| [ ] | 130 | The stop of the build of the four refusals and the two slashes (`6bf03f0`, in review, not pushed) | Rick, on Mr. Radio's card; a trust-gate session for the filed run | before anything more of the box is built |
 | [ ] | 132 | Path words the rules may not see, whatever the slashes: read the act parser's spec for each, then say which are corpus cases and which need Rick's click | a trust-gate session, then Rick for what is not ruled | before the gap is struck: it says what the rules miss where the box is off |
 
-## 5. Finished rows (111)
+## 5. Finished rows (115)
 
 | | Row | Task | Last dated |
 |---|---|---|---|
@@ -200,6 +199,7 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 98 | Record the ruling on a bare redirection (row 84) in full: the plain reference changed and its tests (the null command's act; the ninth reason and its rewrite in `REWRITES` and `REASON_ORDER`); the act… | 2026-12-18 |
 | [x] | 99 | Put the plan of the switch to Rick, three decisions, each singly: whether the kernel's test tier is run now with the box on, by lupin's own file on the test VM; what must be closed before the line is set in… | 2026-12-17 |
 | [x] | 100 | File a configuration change ticket on the test VM, first thing on 2026-12-18 (Rick, 2026-12-17, 23:37): it is picked up there and carried to the development server; posted at P1 and put before Rick, who… | 2026-12-18 |
+| [x] | 101 | Check the line once the ticket's change is promoted to the test VM: `grep -n 'kernel gate box enabled' /mnt/lupin-data/lupin/src/conf/lupin-app.ini` prints `= true` | 2026-12-18 |
 | [x] | 102 | The reader at `observe`, a ticket that waits on the libraries (Rick, 2026-12-18, 11:02: "file a second ticket for 'observe' And word it such that it can be added once the libraries are installed") | 2026-12-30 |
 | [x] | 103 | Say which seat on the development server executes the three tickets (the box's line, row 101; the libraries, row 13 | 2026-12-18 |
 | [x] | 104 | Rule what the box holds so that the working branch moves only outside a box; and whether it closes `git replace` (two decisions, on the page of 2026-12-18) | 2026-12-21 |
@@ -223,9 +223,12 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 126 | On the development server, see that no writable folder of a boxed persona is a link or lies below one (the checkout lies under `/mnt/DATA01/include/`): where one is, every boxed launch there is refused with… | 2027-01-01 |
 | [x] | 127 | Name the reference's commit in `src/captures/tg_box_agreement.py` and file the run | 2027-01-01 |
 | [x] | 128 | The stop of the box's build of rows 120 to 124 (`a2d00ff`) | 2027-01-01 |
+| [x] | 129 | The repair of two leading slashes in planning's references of the rules and of the plain reader, and the corpus's counts restated | 2027-01-01 |
+| [x] | 130 | The stop of the build of the four refusals and the two slashes (`6bf03f0`, in review, not pushed) | 2027-01-01 |
 | [x] | 131 | One case seen and not built: a linked folder above the machine-wide hook file, in a box that writes neither `~/.gemini` nor `~/.gemini/config` | 2027-01-01 |
+| [x] | 134 | When the gap is struck, for Antigravity personas on the test VM: one decision for Rick | 2027-01-01 |
 
-## 6. The sessions in the session log (31)
+## 6. The sessions in the session log (32)
 
 | | When | What it did |
 |---|---|---|
@@ -260,3 +263,4 @@ Each open item is a whole piece of planning: a narrative, Rick's rulings, a plan
 | [x] | 2026-12-30 (thirtieth session of this root, 11:17 to 13:40, US East Coast) | A summary for Rick; the builder's stop for the hold, the three forms and the seven cases passed on his word (row 117, struck). put: 1, logged: 0. |
 | [x] | 2026-12-30 (thirty-first session of this root, 17:00 to 17:45 and 23:58 to 00:40, US East Coast) | Row 123 measured with no model judgment in the test: two of three ways hold; rows 120, 121 and the machine-wide hook file ruled, three as recommended; the amendment drafted. put: 3, logged: 6. |
 | [x] | 2026-12-31 to 2027-01-01 (thirty-second session of this root, 23:36 to 01:00 and 10:52 to 11:09, US East Coast) | Rick's card rulings recorded and the draft mark lifted (rows 120, 121, 122 and 124, struck); planning's check of the box's build finds nothing. put: 3, logged: 10. |
+| [x] | 2027-01-01 (thirty-third session of this root, 12:33 to about 18:00, US East Coast) | A boxed engine on today's build meets every typed value; the canary passes on Antigravity 1.6.7; the hold on the engine's machine-wide folder ruled and assigned; when the gap is struck ruled; the page on striking the gap… |
