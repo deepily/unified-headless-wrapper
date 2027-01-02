@@ -41,6 +41,44 @@ def test_a_second_call_leaves_the_projects_folder_and_what_is_in_it( tmp_path ):
     assert ( projects / "one.json" ).read_text() == "mine" and ( os.lstat( projects ).st_ino, os.lstat( projects ).st_mode ) == ( before.st_ino, before.st_mode )
 
 
+@pytest.mark.parametrize( "mask", [ 0o000, 0o077 ] )
+def test_an_absent_tmux_folder_is_made_for_the_owner_alone( tmp_path, monkeypatch, mask ):
+    """Ensures: `tmux-<user number>` is made `0700`, so the box has it to hide."""
+    monkeypatch.setattr( engine_account_host, "TMUX_FOLDER", str( tmp_path / "tmux-{number}" ) )
+    before = os.umask( mask )
+    try: assert engine_account_host.make_shared_hook_file( str( tmp_path / "home" ) ) is None
+    finally: os.umask( before )
+    assert stat.S_IMODE( os.lstat( tmp_path / f"tmux-{os.getuid()}" ).st_mode ) == 0o700
+
+
+@pytest.mark.parametrize( "kind", [ "folder", "link", "file" ] )
+def test_whatever_has_the_tmux_name_stays_and_nothing_is_said( tmp_path, monkeypatch, kind ):
+    """Ensures: no change of mode, no link followed, and the hook file is made all the same."""
+    monkeypatch.setattr( engine_account_host, "TMUX_FOLDER", str( tmp_path / "tmux-{number}" ) )
+    folder = tmp_path / f"tmux-{os.getuid()}"
+    if kind == "folder":
+        folder.mkdir()
+        os.chmod( folder, 0o750 )
+    elif kind == "link": folder.symlink_to( tmp_path / "gone" )
+    else: folder.write_text( "mine" )
+    before = os.lstat( folder )
+    assert engine_account_host.make_shared_hook_file( str( tmp_path / "home" ) ) is None
+    assert ( os.lstat( folder ).st_ino, os.lstat( folder ).st_mode ) == ( before.st_ino, before.st_mode ) and not ( tmp_path / "gone" ).exists()
+
+
+def test_a_tmux_folder_that_cannot_be_made_stops_nothing( tmp_path, monkeypatch ):
+    """Ensures: nothing is raised or said, and the hook file is made."""
+    monkeypatch.setattr( engine_account_host, "TMUX_FOLDER", str( tmp_path / "no" / "tmux-{number}" ) )
+    assert engine_account_host.make_shared_hook_file( str( tmp_path / "home" ) ) is None
+    assert os.path.isfile( build_path( tmp_path / "home" ) )
+
+
+def test_the_tmux_folder_is_the_one_the_box_hides():
+    """Ensures: the kernel's path and the trust gate's are one."""
+    box_line = pytest.importorskip( "uhw_trust_gate.box_line" )
+    assert engine_account_host.TMUX_FOLDER == box_line.TMUX_FOLDER
+
+
 def test_a_config_folder_that_stands_keeps_its_mode_and_gains_the_projects_folder( tmp_path ):
     """Ensures: nothing that stands is changed."""
     config = tmp_path / ".gemini" / "config"

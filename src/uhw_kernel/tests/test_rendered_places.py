@@ -11,6 +11,7 @@ import stat
 import subprocess
 import threading
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -21,6 +22,7 @@ from uhw_kernel.gate_reader import RuleMatch
 from uhw_kernel.launch import LaunchRefused, render_launch_files
 from uhw_kernel.session import Session
 from uhw_kernel.tests.gate_route_support import PERSONA_ID, GateHarness, build_hook_payload
+from uhw_kernel.tests.start_support import build_linked_worktree
 from uhw_kernel.tests.test_launch import make_context, make_manifest, make_row
 from uhw_kernel.tests.test_launch_box import FakeAdmission, make_host
 from uhw_kernel.tests.test_persona_host import Kit, read_persona_records, run as run_steps
@@ -358,8 +360,9 @@ def test_a_first_launch_in_a_new_worktree_with_the_box_on_names_the_six_places( 
     box_line = pytest.importorskip( "uhw_trust_gate.box_line" )
     monkeypatch.setattr( box_line.Host, "find_program", lambda self, name: f"/usr/bin/{name}" )
     host = make_host( home_folder, FakeAdmission( True ) )
-    for name in ( "main/.git", "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( home_folder / name ).mkdir( parents=True, exist_ok=True )
+    for name in ( "home/.gemini/antigravity-cli", "home/.gemini/config" ): ( home_folder / name ).mkdir( parents=True, exist_ok=True )
     row = make_row( home_folder )
+    build_linked_worktree( home_folder / "main", Path( row.workspace ) )          # the box refuses a worktree whose git entry it cannot confirm
     row = SimpleNamespace( persona_id=row.persona_id, sender_id=row.sender_id, workspace=row.workspace, conversation_id=None, project="default", trial=False )
     host.registry.update_row, host.build_persona_launch = lambda persona_id, fields: None, launch.build_launch     # the real launch, not the kit's stand-in
     os.makedirs( host.get_persona_directory( row.persona_id ) )

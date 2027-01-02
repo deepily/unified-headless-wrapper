@@ -12,6 +12,7 @@ import types
 import urllib.parse
 from pathlib import Path
 from uhw_kernel.tests.project_paths import get_tests_root
+from uhw_kernel.worktree import run_git
 
 LUPIN_CHECKOUT    = "/mnt/lupin-data/lupin"
 ACCOUNT_VARIABLES = ( "LUPIN_TEST_EMAIL", "LUPIN_TEST_PASSWORD" )   # the test account (row 216, ruling 1; probe 6)
@@ -239,3 +240,24 @@ def does_mention_account( value, environment=None ):
     except Exception:
         return True
     return any( spelling in shown for spelling in spellings for shown in texts )
+
+
+def build_linked_worktree( main, worktree ):
+    """
+    Make `main` a repository with one empty commit and `worktree` a detached worktree of it.
+
+    Requires:
+        - main and worktree are paths; worktree is absent or empty
+
+    Ensures:
+        - the worktree has the git entry the box confirms before it launches a persona
+
+    Raises:
+        - AssertionError when a git command fails
+    """
+    os.makedirs( main, exist_ok=True )
+    for words in ( ( "init", "-q" ),
+                   ( "-c", "user.name=uhw test", "-c", "user.email=test@localhost", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "base" ),
+                   ( "worktree", "add", "-q", "--detach", str( worktree ), "HEAD" ) ):
+        done = run_git( main, *words )
+        assert done.returncode == 0, done.stderr
